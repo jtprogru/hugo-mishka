@@ -32,7 +32,7 @@
 <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ .Permalink }}">
 {{- end }}
 
-{{- /* CSS: critical-набор inline в <head>, остальное грузится async.
+{{- /* CSS: базовый набор inline в <head>, остальные стили — отдельным файлом.
 
        Цвет, типографика, каркас и обвязка сайта приезжают из дизайн-системы
        mishka-ds — каталог assets/css/vendor/mishka-ds/ синхронизируется скриптом
@@ -49,9 +49,9 @@
        только через data-theme на <html> (см. head_theme_init.html), а локальные
        модули переведены на канонические имена токенов. Это минус 11 КБ инлайна.
 
-       Non-critical (компоненты, печать, локальные модули) собирается в отдельный
-       bundle и грузится через rel="preload" + media-swap onload. Старые браузеры
-       без onload получают <noscript> fallback.
+       На страницах с обложкой bundle нужен до первой отрисовки: он задаёт
+       геометрию заголовка и ограничивает высоту картинки. На остальных
+       страницах оставляем асинхронную загрузку и noscript fallback.
 
        Порядок обязателен: вендорные слои идут первыми, локальные модули опираются
        на их токены и переопределяют компоненты. */ -}}
@@ -86,8 +86,12 @@
 {{- end -}}
 {{- $bundle := $nonCritical | resources.Concat "css/mishka.css" -}}
 {{- if hugo.IsProduction -}}{{- $bundle = $bundle | minify | fingerprint -}}{{- end -}}
+{{- if and .IsPage .Params.cover }}
+<link rel="stylesheet" href="{{ $bundle.RelPermalink }}"{{ if hugo.IsProduction }} integrity="{{ $bundle.Data.Integrity }}"{{ end }}>
+{{- else }}
 <link rel="preload" href="{{ $bundle.RelPermalink }}" as="style"{{ if hugo.IsProduction }} integrity="{{ $bundle.Data.Integrity }}"{{ end }} onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="{{ $bundle.RelPermalink }}"{{ if hugo.IsProduction }} integrity="{{ $bundle.Data.Integrity }}"{{ end }}></noscript>
+{{- end }}
 
 {{- /* PWA: manifest + SW (опт-ин через site.Params.PWA.enabled) */ -}}
 {{- partial "pwa_register.html" . }}
