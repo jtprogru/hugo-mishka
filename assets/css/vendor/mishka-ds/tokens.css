@@ -1,9 +1,8 @@
 /* ============================================================================
    mishka-ds · tokens.css — единственный источник правды бренда «Мишка на сервере».
 
-   Потребители: hugo-mishka (блог jtprog.ru), savinmi.ru (резюме),
-   slidev-theme-bear (презентации), React-компоненты этого пакета, генераторы
-   схем и печати. Ни один из них не объявляет цвет у себя.
+   Как токены попадают в блог и резюме, а бренд — в тему Slidev, см. MIGRATION.md.
+   Наличие пресета UnoCSS в пакете не означает, что тема его импортирует.
 
    Слои файла:
      1. Роли цвета — light (catppuccin Latte) и dark (catppuccin Macchiato)
@@ -11,12 +10,11 @@
      3. Шкалы — типографика, ритм, радиусы, движение
      4. Печать — миллиметры и пункты, единственное место с физическими единицами
 
-   Имена ролей совпадают с BRANDING.md (--fg, --bg-elev, --border). Старые имена
-   трёх проектов (--text, --bg-elevated, --rule, --callout-note …) продолжают
-   работать через compat.css — его можно выключить, когда все переедут.
+   В новых стилях используй --fg, --bg-elev, --border. Старые имена
+   (--text, --bg-elevated, --rule и др.) доступны при подключении compat.css.
 
    Основание значений — BRANDING.md §2 (цвет), §3 (типографика), §8 (доступность).
-   Контрасты проверяются на сборке: npm run contrast.
+   На сборке npm run contrast проверяет пары из scripts/check-contrast.mjs.
    ============================================================================ */
 
 /* ─────────────────────── 1. Роли цвета · light (Latte) ─────────────────── */
@@ -28,6 +26,10 @@
   --bg-elev:   #e6e9ef;  /* mantle — карточки, подложки callout, код */
   --bg-sunken: #dce0e8;  /* crust — утопленные блоки, пилюли, подвал */
 
+  /* Инверсный подвал резюме: Macchiato mantle и text. */
+  --resume-footer-bg: #1e2030;
+  --resume-footer-fg: #cad3f5;
+
   /* Текст. muted/subtle затемнены до AA ≥ 4.5:1 на --bg: catppuccin subtext0
      #6c6f85 даёт 4.37, overlay2 #8c8fa1 — 2.83. Обе ступени валили контраст
      в шапке, подписи и футере, поэтому сдвинуты внутри той же палитры. */
@@ -35,10 +37,13 @@
   --fg-muted:  #5c5f77;  /* subtext1 — 5.53:1 */
   --fg-subtle: #64677d;  /* затемнённый subtext0 — 4.92:1 */
 
+  --tag-category-fg: var(--fg);
+  --tag-category-bg: var(--bg-sunken);
+
   /* Акцентная шкала — Sapphire. Один холодный тон, четыре роли (BRANDING §2).
-     700 — единственный, которым можно набирать текст на светлом фоне. */
+     Для обычных ссылок используй --accent: 700 на светлом, 300 на тёмном. */
   --accent-300: #7dc4e4;  /* Macchiato Sapphire — текст-ссылка на тёмной теме */
-  --accent-400: #209fb5;  /* Latte Sapphire — декор: полоски, бордеры, иконки */
+  --accent-400: #209fb5;  /* Latte Sapphire — декор: рамки, иконки */
   --accent-600: #1c8a9d;  /* крупный текст на светлом — 3.59:1 на base, 3.34 на mantle.
                              Latte Sapphire #209fb5 давал 2.78 и AA large НЕ проходил:
                              BRANDING §2 помечал его «на грани», замер показал, что
@@ -59,9 +64,9 @@
   --code-fg:        #4c4f69;
   --code-inline-bg: #dce0e8;
 
-  /* Семантика callouts. --c-* — полоска и тинт подложки, --c-*-text — заголовок
-     и иконка. Разделение нужно потому, что яркие тона Latte контраст для текста
-     не держат: на подложке mantle они уходят ниже AA. */
+  /* Во врезках --c-* задаёт цвет иконки, примесь к фону и рамке. Заголовок
+     набран --fg. Для цветного текста на --bg-elev есть отдельные --c-*-text:
+     яркие тона Latte не всегда проходят AA. */
   --c-note:      #7287fd;  /* Lavender — намеренно не Blue: Blue сливается с Sapphire */
   --c-tip:       #40a02b;  /* Green */
   --c-important: #8839ef;  /* Mauve */
@@ -73,6 +78,16 @@
   --c-important-text: #7a30d6;  /* 5.36:1 */
   --c-warn-text:      #9a3f0a;  /* 5.58:1 */
   --c-danger-text:    #bd0d33;  /* 5.28:1 */
+
+  /* Непрозрачная подложка maintenance — 14% --c-warn на --bg-elev в sRGB. */
+  --badge-featured-fg:    var(--fg);
+  --badge-featured-bg:    var(--accent-soft);
+  --badge-maintenance-fg: var(--c-warn-text);
+  --badge-maintenance-bg: #e9d6cf;
+  --badge-archived-fg:    var(--fg-muted);
+  --badge-archived-bg:    var(--bg-sunken);
+  --badge-pinned-fg:      var(--fg);
+  --badge-pinned-bg:      var(--accent-soft);
 
   /* Категориальная палитра для графиков и схем.
 
@@ -105,9 +120,8 @@
   --chart-8: #df7e56;  /* Peach, приглушён */
 
   /* Синтаксис. Роли catppuccin, затемнённые до AA (4.5:1) на подложке кода.
-     Блог красит код через Chroma со стилем catppuccin-latte — там значения
-     сырые и часть ролей ниже порога. Здесь порог держится: контраст в системе
-     инвариант (BRAND.md §1), а не рекомендация. */
+     На эти роли ссылаются и code.css для highlight.js, и генерируемая
+     таблица dist/chroma/chroma.css для Hugo. */
   --syn-keyword:  #8738ee;  /* Mauve */
   --syn-string:   #0e7a00;  /* Green */
   --syn-number:   #c72d00;  /* Peach */
@@ -131,11 +145,16 @@
   --bg:        #24273a;
   --bg-elev:   #1e2030;
   --bg-sunken: #181926;
+  --resume-footer-bg: var(--bg-sunken);
+  --resume-footer-fg: var(--fg);
 
   --fg:        #cad3f5;  /* 9.91:1 */
   --fg-muted:  #a5adcb;  /* 6.62:1 */
   --fg-subtle: #939ab7;  /* overlay2 — 5.29:1. Было overlay1 #8087a2 (4.14) — единственная
                             пара системы, которая никогда не проверялась и валила AA */
+
+  --tag-category-fg: var(--fg);
+  --tag-category-bg: var(--bg-sunken);
 
   /* Шкала та же, роли меняются местами: на тёмном текстом работает светлая
      ступень, а тёмная уходит в декор. */
@@ -167,6 +186,15 @@
   --c-important-text: #c6a0f6;
   --c-warn-text:      #f5a97f;
   --c-danger-text:    #ed8796;
+
+  --badge-featured-fg:    var(--fg);
+  --badge-featured-bg:    var(--accent-soft);
+  --badge-maintenance-fg: var(--c-warn-text);
+  --badge-maintenance-bg: #3c333b;
+  --badge-archived-fg:    var(--fg-muted);
+  --badge-archived-bg:    var(--bg-sunken);
+  --badge-pinned-fg:      var(--fg);
+  --badge-pinned-bg:      var(--accent-soft);
 
   --chart-1: #7dc4e4;
   --chart-2: #ed8796;
@@ -304,8 +332,13 @@
   /* Контейнеры. 720px — ширина колонки для длинного текста; менять её значит
      менять читаемость, а не «подгонять макет». */
   --content-width:   720px;
+  --resume-width:    880px;
   --container-width: 1200px;
   --header-height:   64px;
+
+  /* Slidev в обоих докладах с bear v0.3.1 округляет высоту 16:9 вверх. */
+  --slide-width:     980px;
+  --slide-height:    552px;
 
   --page-title-size: var(--fs-3xl);
 
@@ -323,6 +356,16 @@
    не значат ничего: кегль задаётся в пунктах, поля и форматы — в миллиметрах. */
 
 :root {
+  /* Одна палитра для экранного листа и печати из любой темы. */
+  --paper-bg:            #ffffff;
+  --paper-fg:            #000000;
+  --paper-muted:         #333333;
+  --paper-meta:          #555555;
+  --paper-link:          #0b5566;
+  --paper-border:        #999999;
+  --paper-border-strong: #666666;
+  --paper-code-bg:       #f2f2f2;
+
   /* Резюме и документы — A4 */
   --print-page-width:  210mm;
   --print-page-height: 297mm;

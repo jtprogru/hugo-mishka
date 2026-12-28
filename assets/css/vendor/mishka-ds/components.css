@@ -1,8 +1,7 @@
 /* mishka-ds · components.css — стили компонентов. Имена классов сохранены
    один-в-один с темой hugo-mishka: одна таблица обслуживает и Go-шаблоны, и React.
-   Не включено сознательно: 12-chroma (генерится `hugo gen chromastyles`), 09-toc,
-   16-search, 32-edit-post и прочая Hugo-специфика, 95-print (её роль берёт
-   print-web.css).
+   Подсветку Chroma генерирует scripts/gen-chroma.mjs, печать страницы задаёт
+   print-web.css. Оглавление, поиск и архив остаются в теме Hugo.
 
    Шапка, подвал и тогглер вынесены в components-shell.css: блог инлайнит их в
    критический CSS, а этот файл грузит асинхронно. Порядок подключения — shell
@@ -66,13 +65,41 @@
   margin-bottom: 0;
 }
 
+/* Резюме: отдельная ширина для таблиц, не меняет колонку статьи. */
+.resume {
+  max-width: var(--resume-width);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.resume__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-xs) var(--gap-md);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--gap-md);
+}
+.resume__nav a { color: var(--fg-muted); }
+.resume__nav a:is([aria-current="page"], [aria-current="location"]) { color: var(--accent); text-decoration: underline; }
+.resume__details dt { font-weight: 700; }
+.resume__details > div + div { margin-top: var(--gap-sm); }
+.resume__contacts { margin-block: var(--gap-md); font-style: normal; }
+.resume__footer {
+  padding: var(--gap-md);
+  background: var(--resume-footer-bg);
+  color: var(--resume-footer-fg);
+  font-size: var(--fs-sm);
+}
+.resume__footer :is(a, p) { color: inherit; }
+.resume__footer a { text-decoration: underline; }
+.resume__footer a:focus-visible { outline-color: currentColor; }
+
 /* ============ 06-profile ============ */
 /* Главная: profile hero + сетка проектов + сетка свежих постов.
 
    Ширину здесь больше не переопределяем: --container-width теперь 1200px для
    всех страниц, а локальные max-width на .home--* и .projects-page были
    единственным местом, где ширина расходилась с остальным сайтом.
-   --section-gap тоже уехала в :root (00-vars.css): она объявлялась только на
+   --section-gap тоже уехала в :root (tokens.css): она объявлялась только на
    .home, а .section-title используется ещё и на странице проектов — там
    переменная не резолвилась, и margin схлопывался в 0. */
 
@@ -210,6 +237,7 @@
   flex-direction: column;
   gap: var(--gap-xs);
   padding: var(--gap-md);
+  overflow-wrap: anywhere;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -224,6 +252,7 @@
 
 .proj-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-sm);
@@ -238,13 +267,9 @@
 }
 
 .proj-card__lang {
-  display: inline-block;
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-sunken);
   color: var(--fg-muted);
-  white-space: nowrap;
 }
 
 .proj-card__desc {
@@ -272,27 +297,24 @@
 .proj-card__badge {
   display: inline-block;
   font-size: var(--fs-xs);
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-sunken);
-  color: var(--fg-muted);
-  white-space: nowrap;
-  line-height: 1.6;
+  font-weight: 600;
+  padding: 1px var(--gap-sm);
+  border-radius: var(--radius-sm);
+  line-height: var(--lh-base);
 }
+/* Не отрываем последнюю букву при округлении ширины. Свои подписи могут переноситься. */
+.proj-card__badge--default { white-space: nowrap; }
 .proj-card__badge--featured {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
+  background: var(--badge-featured-bg);
+  color: var(--badge-featured-fg);
 }
 .proj-card__badge--maintenance {
-  background: color-mix(in srgb, var(--c-warn, #fe640b) 14%, transparent);
-  color: color-mix(in srgb, var(--c-warn, #fe640b) 85%, var(--fg));
+  background: var(--badge-maintenance-bg);
+  color: var(--badge-maintenance-fg);
 }
 .proj-card__badge--archived {
-  background: var(--bg-sunken);
-  color: var(--fg-subtle);
-  text-decoration: line-through;
-  text-decoration-color: var(--fg-subtle);
-  text-decoration-thickness: 1px;
+  background: var(--badge-archived-bg);
+  color: var(--badge-archived-fg);
 }
 
 /* Featured — рамка по всему периметру в акценте, не полоска слева:
@@ -301,7 +323,7 @@
   border-color: var(--accent);
 }
 .proj-card--archived {
-  opacity: 0.78;
+  border-style: dashed;
 }
 
 /* «Все проекты →» под сеткой на главной */
@@ -397,6 +419,8 @@
 
 .lp-card {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: var(--gap-md);
@@ -435,11 +459,6 @@
   margin: 0;
   color: var(--fg);
   line-height: var(--lh-snug);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-clamp: 2;
-  overflow: hidden;
 }
 
 .lp-card__date {
@@ -447,12 +466,32 @@
   color: var(--fg-subtle);
 }
 
-.lp-card__link {
+/* В latest_posts.html Hugo ссылка лежит рядом с заголовком. */
+.lp-card > .lp-card__link {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-md);
 }
 .lp-card__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Архив: одна строка, пока помещается. Заголовок не обрезаем. */
+.lp-card--compact {
+  min-height: 0;
+  padding: var(--gap-sm) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.lp-card--compact:hover { transform: none; box-shadow: none; }
+.lp-card--compact .lp-card__meta {
+  flex: 1;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: var(--gap-xs) var(--gap-md);
+}
+.lp-card--compact .lp-card__title { flex: 1 1 18ch; }
+.lp-card--compact .post-card__cats { flex-basis: 100%; }
 
 /* === Home info (альтернатива profile-mode) === */
 
@@ -486,6 +525,8 @@
 
 .post-card {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--gap-md);
@@ -533,8 +574,9 @@
   margin: 0;
   letter-spacing: -0.01em;
 }
-.post-card__title a { color: var(--fg); }
-.post-card__title a:hover { color: var(--accent); text-decoration: none; }
+.post-card--featured .post-card__title { font-size: var(--fs-2xl); }
+.post-card__title a, .lp-card__title a { color: var(--fg); }
+.post-card__title a:hover, .lp-card__title a:hover { color: var(--accent); text-decoration: none; }
 
 .post-card__meta {
   font-size: var(--fs-sm);
@@ -548,6 +590,14 @@
   margin: 0;
 }
 
+.post-card__excerpt--limited {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--post-excerpt-lines);
+  line-clamp: var(--post-excerpt-lines);
+  overflow: hidden;
+}
+
 .post-card__cats {
   display: flex;
   flex-wrap: wrap;
@@ -559,25 +609,28 @@
 
 /* .tag и .tag--cat переехали в 15-tags.css */
 
-/* Десктоп: cover слева, текст справа */
+/* В узкой колонке даже на десктопе текст должен уходить под обложку. */
 @media (min-width: 768px) {
-  .post-card { flex-direction: row; }
-  .post-card__cover-wrap {
-    width: 280px;
+  .post-card:not(.post-card--featured) { flex-flow: row wrap; }
+  .post-card:not(.post-card--featured) .post-card__body { flex: 1 1 30ch; }
+  .post-card:not(.post-card--featured) .post-card__cover-wrap {
+    width: min(100%, 280px);
     flex-shrink: 0;
+    align-self: flex-start;
     aspect-ratio: 16/10;
   }
   .post-card:not(:has(.post-card__cover-wrap)) .post-card__body { padding: var(--gap-sm) 0; }
 }
 
 /* Stretched-link: вся карточка кликается на ссылку заголовка */
-.post-card__title a::after {
+.post-card__title a::after,
+.lp-card__title a::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
 }
-.post-card a:not(.post-card__title a) { position: relative; z-index: 2; }
+.post-card a:not(.post-card__title a), .lp-card .post-card__cats a { position: relative; z-index: 2; }
 .post-card__cover-wrap { position: relative; z-index: 2; }
 
 /* === Taxonomy: облако тегов / категорий === */
@@ -1137,16 +1190,25 @@ h6:hover .heading-anchor { opacity: 1; }
 
 /* ============ 11-code ============ */
 /* Code blocks: обёртка от render-codeblock.html с лэйблом языка и copy-кнопкой.
-   Подсветка — chroma (см. 12-chroma.css), сами стили блока — здесь. */
+   Подсветка Hugo — в dist/chroma/chroma.css, стили блока — здесь. */
 
 .codeblock {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   margin-block: var(--gap-md);
   background: var(--code-bg);
   color: var(--code-fg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
+}
+
+/* У Hugo вместо прямого pre — обёртка Chroma. */
+.codeblock > :is(pre, .highlight, .codeblock__status) { grid-column: 1 / -1; }
+.codeblock__status {
+  padding-inline: var(--gap-md);
+  font-size: var(--fs-sm);
 }
 
 /* Сам highlight внутри (chroma .highlight + pre + .chroma) — убираем встроенные паддинги/фоны */
@@ -1176,27 +1238,21 @@ h6:hover .heading-anchor { opacity: 1; }
   font-size: inherit;
 }
 
-/* Лэйбл языка — правый верхний угол */
 .codeblock__lang {
-  position: absolute;
-  top: 6px;
-  right: 40px;
-  padding: 2px 8px;
+  justify-self: start;
+  margin: var(--gap-sm) var(--gap-md);
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--fg-subtle);
-  background: color-mix(in srgb, var(--code-fg) 10%, transparent);
-  border-radius: var(--radius-sm);
-  pointer-events: none;
+  color: var(--code-fg);
   text-transform: lowercase;
   letter-spacing: 0.02em;
 }
 
 /* Кнопка copy */
 .codeblock__copy {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  grid-column: 2;
+  margin: var(--gap-sm);
   width: 30px;
   height: 30px;
   display: inline-flex;
@@ -1208,18 +1264,13 @@ h6:hover .heading-anchor { opacity: 1; }
   color: var(--code-fg);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--transition), background var(--transition), border-color var(--transition), color var(--transition);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
 }
-.codeblock:hover .codeblock__copy,
-.codeblock:focus-within .codeblock__copy { opacity: 0.85; }
 .codeblock__copy:hover {
-  opacity: 1;
   background: color-mix(in srgb, var(--code-fg) 18%, transparent);
   border-color: color-mix(in srgb, var(--code-fg) 25%, transparent);
 }
 .codeblock__copy:focus-visible {
-  opacity: 1;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1227,12 +1278,6 @@ h6:hover .heading-anchor { opacity: 1; }
   background: color-mix(in srgb, var(--c-tip) 35%, transparent);
   border-color: var(--c-tip);
   color: var(--code-fg);
-  opacity: 1;
-}
-
-/* На сенсорных устройствах кнопка всегда видна */
-@media (hover: none) {
-  .codeblock__copy { opacity: 0.85; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1370,24 +1415,15 @@ h6:hover .heading-anchor { opacity: 1; }
   text-decoration: none;
 }
 
-/* Категории — цвет из --tag-bg (data/category-colors.yaml). */
-.tag--cat {
-  background: var(--tag-bg, var(--bg-sunken));
-  color: var(--bg);
-  font-weight: 600;
-}
-
-.tag--cat:hover {
-  color: var(--bg);
-  opacity: 0.85;
-  text-decoration: none;
-}
-
-/* Tag cloud — облако на /tags/ и /categories/. */
+.tag--cat,
 .tag--cloud {
   display: inline-flex;
   align-items: center;
   gap: var(--gap-xs);
+}
+
+/* Tag cloud — облако на /tags/ и /categories/. */
+.tag--cloud {
   padding: 4px 12px;
   font-size: var(--fs-sm);
   border-radius: var(--radius-pill);
@@ -1401,7 +1437,6 @@ h6:hover .heading-anchor { opacity: 1; }
 
 .tag--cloud:hover {
   border-color: var(--accent);
-  color: var(--accent);
   transform: translateY(-1px);
   text-decoration: none;
 }
@@ -1418,22 +1453,19 @@ h6:hover .heading-anchor { opacity: 1; }
   text-align: center;
 }
 
-.tag--cloud.tag--cat {
-  background: var(--tag-bg, var(--bg-sunken));
-  color: var(--bg);
-  border-color: transparent;
+/* Произвольный --tag-bg из Hugo и Tag.color красит только маркер. */
+.tag--cat {
+  background: var(--tag-category-bg);
+  color: var(--tag-category-fg);
 }
 
-.tag--cloud.tag--cat:hover {
-  color: var(--bg);
-  opacity: 0.85;
-  transform: translateY(-1px);
-}
-
-.tag--cloud.tag--cat .tag__count {
-  background: rgba(255, 255, 255, 0.15);
-  color: inherit;
-  border-color: transparent;
+.tag--cat::before {
+  content: "";
+  flex: none;
+  width: var(--gap-sm);
+  height: var(--gap-sm);
+  border-radius: var(--radius-pill);
+  background-color: var(--tag-bg, var(--fg-muted));
 }
 
 /* Badge — маленький маркер (например, для pinned-поста). */
@@ -1453,11 +1485,22 @@ h6:hover .heading-anchor { opacity: 1; }
 }
 
 .badge--pinned {
-  background: var(--accent-soft);
-  color: var(--accent-400);
+  gap: var(--gap-xs);
+  max-width: 100%;
+  background: var(--badge-pinned-bg);
+  color: var(--badge-pinned-fg);
+  border-radius: var(--radius-sm);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
 }
 
-/* Pinned-карточка получает тонкую accent-полоску слева (для list). */
+.badge--pinned svg { flex: none; }
+.post-card__body > .badge--pinned { align-self: flex-start; }
+
+/* Старые шаблоны Hugo выводят ★, а перевод оставляют в title. */
+.post-card__title .badge--pinned[title]::after,
+.lp-card__date .badge--pinned[title]::after { content: attr(title); }
+
 /* Закреплённый пост — рамка в акценте по периметру. Полоска слева была тем же
    приёмом, что во врезках и цитатах: три разные сущности выглядели одинаково. */
 .post-card--pinned {
@@ -1493,8 +1536,7 @@ h6:hover .heading-anchor { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .tag,
   .tag--cloud,
-  .tag--cloud:hover,
-  .tag--cloud.tag--cat:hover { transition: none; transform: none; }
+  .tag--cloud:hover { transition: none; transform: none; }
 }
 
 /* ============ 17-mermaid ============ */
@@ -1637,7 +1679,7 @@ pre.mermaid:not([data-processed="true"]) {
    35-post-endnote.css — авторский блок под текстом поста (post_endnote.html).
 
    Тон нарочно тихий: это не баннер, а приписка от автора. Поэтому — плоская
-   поверхность --bg-elevated, accent-полоска слева и обычная inline-ссылка со
+   поверхность --bg-elev, тонкая рамка по периметру и обычная inline-ссылка со
    стрелкой вместо кнопки. Никаких теней и заливок акцентом: блок не должен
    перебивать сам текст, который читатель только что дочитал.
 
