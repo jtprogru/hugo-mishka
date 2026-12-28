@@ -109,8 +109,7 @@ params:
     title: "Mishka"
     subtitle: "Демо-сайт для тестирования Hugo-темы."
     imageUrl: "/images/avatar.svg"
-    imageHeight: 150
-    imageWidth: 150
+    imageTitle: "Мишка в кепке и очках держит схему серверной сети"
     latestPostsCount: 6
 
   cover:
