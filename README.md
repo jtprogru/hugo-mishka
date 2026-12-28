@@ -25,7 +25,27 @@
 
 ## Требования
 
-- Hugo Extended `>= 0.146.0`.
+- Hugo `>= 0.146.0`. Для версий до `0.170.0` нужна редакция Extended, начиная с `0.170.0` — стандартная.
+
+## Локальная разработка темы
+
+Версия Hugo для разработки зафиксирована в `mise.toml`. Если используете [mise](https://mise.jdx.dev/), выполните из корня репозитория:
+
+```bash
+make install  # установить зафиксированную версию Hugo
+make version  # проверить активную версию
+make dev      # запустить демосайт
+```
+
+Если Hugo уже доступен в `PATH`, можно сразу выполнить `make dev` без mise.
+Откройте <http://localhost:1313/>. Hugo покажет `exampleSite` с черновиками и обновит страницу при изменении темы.
+
+Чтобы установить последнюю стабильную версию Hugo и записать её точный номер в `mise.toml`, выполните `make update-hugo` (или `make update`). Затем запустите `make check` и добавьте обновлённый `mise.toml` в коммит.
+
+- `make check` — проверить сборку в памяти. Предупреждения Hugo считаются ошибками.
+- `make build` — собрать минифицированный сайт в `exampleSite/public/`.
+- `make clean` — удалить `exampleSite/public/` и `exampleSite/resources/_gen/`.
+- `make` — показать все команды.
 
 ## Установка
 
@@ -176,7 +196,7 @@ params:
   # commitURL: "https://github.com/<you>/<repo>/commit/%s"
 
   # AVIF в render-image (опт-ин). По умолчанию выключен, так как не все
-  # сборки Hugo Extended корректно его кодируют. Включи и проверь, что
+  # сборки Hugo корректно его кодируют. Включи и проверь, что
   # `.avif` файлы в public/ не пустые.
   # renderImageAvif: true
   # renderImageAvifQ: 60      # качество AVIF (1–100), 60 норм
@@ -393,7 +413,8 @@ Raw HTML — когда нужно вставить произвольный ф�
 Тема не собирается npm'ом: hugo-модуль должен ставиться одной строкой, без `node_modules` и submodule'ов. Поэтому собранные слои системы лежат в репозитории вендорной копией в `assets/css/vendor/mishka-ds/`, а обновляет её скрипт:
 
 ```bash
-./scripts/sync-ds.sh [путь-к-mishka-ds]   # по умолчанию ../mishka-ds
+make sync-ds                       # по умолчанию ../mishka-ds
+make sync-ds DS=/путь/к/mishka-ds  # если пакет лежит в другом каталоге
 ```
 
 Скрипту нужен собранный пакет: `dist/` у системы под `.gitignore`, поэтому сначала `make build` в её каталоге. Версия и коммит источника пишутся в `assets/css/vendor/mishka-ds/VERSION`.
