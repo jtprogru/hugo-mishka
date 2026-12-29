@@ -1,0 +1,14 @@
+{{- /* Даже чтение .Paginator создаёт страницы. Пагинацию выводят только list и term. */ -}}
+{{- $url := .Permalink -}}
+{{- $paged := false -}}
+{{- if or .IsSection (eq .Kind "term") -}}
+  {{- with .Paginate .Pages -}}
+    {{- if gt .PageNumber 1 -}}
+      {{- $url = absURL .URL -}}
+      {{- $paged = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $article := and .IsPage (not .Params.schemaProfile) (not (in (slice "search" "projects" "archives" "offline") .Layout))
+    (or .Section .Params.howto (not .PublishDate.IsZero)) -}}
+{{- return (dict "url" $url "paged" $paged "article" $article) -}}

@@ -217,6 +217,45 @@ test('MSH-08: один запрос, очистка во время загруз
   assert.equal(requests, 1);
 });
 
+test('MSH-18: только списки с пагинацией создают вторую страницу', async t => {
+  for (const dir of ['', 'tags', 'categories']) assert.ok(!fs.existsSync(path.join(root, dir, 'page/2/index.html')), dir);
+  const page = await open(t, '/posts/');
+  for (const url of ['/posts/', '/tags/demo/']) {
+    await page.goto(url);
+    const cards = page.locator('.post-card__title');
+    const first = await cards.allTextContents();
+    await page.locator('.pagination__next').click();
+    assert.notDeepEqual(await cards.allTextContents(), first);
+    const next = origin + url + 'page/2/';
+    assert.equal(page.url(), next);
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), next);
+    assert.equal(await page.locator('[property="og:url"]').getAttribute('content'), next);
+    assert.equal(await page.locator('.pagination__prev').getAttribute('href'), url);
+  }
+});
+
+test('MSH-18: адреса RSS, sitemap и структурированные данные', async t => {
+  const page = await open(t, '/start.html');
+  const feed = await page.evaluate(async () => {
+    const parse = async url => new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/xml');
+    const rss = await parse('/blog/index.xml');
+    const map = await parse('/blog/sitemap.xml');
+    return [rss.querySelector('channel > link:not([rel])')?.textContent,
+      rss.querySelector('[rel=self]')?.getAttribute('href'), map.querySelector('loc')?.textContent,
+      !!map.querySelector('parsererror'), [...rss.querySelectorAll('pubDate,lastBuildDate')].some(d => d.textContent.includes(' 0001 '))];
+  });
+  assert.deepEqual(feed.slice(0, 2), [origin + '/blog/', origin + '/blog/index.xml']);
+  assert.ok(feed[2].startsWith(origin + '/blog/') && !feed[3] && !feed[4]);
+  for (const [url, type] of [['', 'WebSite'], ['search/', 'WebPage'], ['posts/hello-world/', 'BlogPosting'], ['posts/short/', 'BlogPosting']]) {
+    await page.goto('/blog/' + url);
+    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+    assert.equal(ld['@type'], type);
+    assert.equal(ld.author?.url, undefined);
+    assert.ok(!JSON.stringify(ld).includes('0001-01-01'));
+    if (url === 'search/') assert.equal(await page.locator('[property="og:type"]').getAttribute('content'), 'website');
+  }
+});
+
 test('MSH-07: стабильность разметки при задержке CSS и без JavaScript', async t => {
   const viewport = { width: 1440, height: 850 };
   const shifts = [];

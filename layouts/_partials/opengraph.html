@@ -24,13 +24,14 @@
 {{- $locale := site.Language.Locale | default site.Language.Lang -}}
 {{- $locale = replace $locale "-" "_" -}}
 
-<meta property="og:url" content="{{ .Permalink }}">
+{{- $meta := partial "page_meta.html" . -}}
+<meta property="og:url" content="{{ $meta.url }}">
 <meta property="og:site_name" content="{{ site.Title }}">
 <meta property="og:title" content="{{ $title }}">
 <meta property="og:description" content="{{ $desc }}">
 <meta property="og:locale" content="{{ $locale }}">
 
-{{- if .IsPage }}
+{{- if $meta.article }}
 <meta property="og:type" content="article">
   {{- with .Section }}
 <meta property="article:section" content="{{ . }}">

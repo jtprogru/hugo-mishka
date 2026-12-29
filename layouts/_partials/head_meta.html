@@ -14,12 +14,8 @@
        пагинации, а не первой: канонизация page/N на page/1 — устаревший
        паттерн, он мешает обнаружению ссылок с глубоких страниц и конфликтует
        с noindex, который мы там же и ставим. */ -}}
-{{- $selfURL := .Permalink -}}
-{{- if or .IsHome .IsSection (eq .Kind "taxonomy") (eq .Kind "term") -}}
-  {{- with .Paginator -}}
-    {{- if gt .PageNumber 1 }}{{ $selfURL = .URL | absURL }}{{ end -}}
-  {{- end -}}
-{{- end -}}
+{{- $meta := partial "page_meta.html" . -}}
+{{- $selfURL := $meta.url -}}
 
 {{- /* canonicalURL во фронтматтере перекрывает собственный URL. Используется
        для перепечаток: если статья изначально вышла на внешней площадке,
@@ -65,8 +61,8 @@
 {{- $person := dict
       "@type" "Person"
       "name" (site.Params.authorName | default site.Params.author | default "Anonymous")
-      "url" (absURL "/about-me/")
 -}}
+{{- with site.GetPage "/about-me" }}{{ $person = merge $person (dict "url" .Permalink) }}{{ end -}}
 {{- if and site.Params.authorName site.Params.author -}}
   {{- $person = merge $person (dict "alternateName" site.Params.author) -}}
 {{- end -}}
@@ -77,7 +73,7 @@
   {{- $ld := dict
         "@context" "https://schema.org"
         "@type" "WebSite"
-        "url" site.BaseURL
+        "url" $selfURL
         "name" site.Title
         "inLanguage" site.Language.Lang
         "author" $person
@@ -105,7 +101,7 @@
   {{- with $desc }}{{ $ld = merge $ld (dict "description" .) }}{{ end -}}
   {{- if not .Lastmod.IsZero }}{{ $ld = merge $ld (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05-07:00")) }}{{ end -}}
 <script type="application/ld+json">{{ $ld | jsonify (dict "indent" "  ") | safeJS }}</script>
-{{- else if .IsPage }}
+{{- else if $meta.article }}
   {{- /* headline Google просит держать в пределах 110 символов. */ -}}
   {{- $headline := $title -}}
   {{- if gt (len $headline) 110 }}{{ $headline = substr $headline 0 110 }}{{ end -}}
@@ -116,10 +112,10 @@
         "url" $canonical
         "mainEntityOfPage" (dict "@type" "WebPage" "@id" $selfURL)
         "inLanguage" site.Language.Lang
-        "datePublished" (.PublishDate.Format "2006-01-02T15:04:05-07:00")
         "author" $person
         "publisher" $person
   -}}
+  {{- if not .PublishDate.IsZero }}{{ $ld = merge $ld (dict "datePublished" (.PublishDate.Format "2006-01-02T15:04:05-07:00")) }}{{ end -}}
   {{- if not .Lastmod.IsZero }}{{ $ld = merge $ld (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05-07:00")) }}{{ end -}}
   {{- with $desc }}{{ $ld = merge $ld (dict "description" .) }}{{ end -}}
   {{- /* image — единственное поле, которое Google называет рекомендованным
@@ -152,15 +148,13 @@
     -}}
 <script type="application/ld+json">{{ $howto | jsonify (dict "indent" "  ") | safeJS }}</script>
   {{- end }}
+{{- else if .IsPage }}
+  {{- $ld := dict "@context" "https://schema.org" "@type" "WebPage" "name" $title "url" $canonical "inLanguage" site.Language.Lang -}}
+<script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
 {{- end }}
 
-{{- /* noindex для пагинации > 1. Paginator есть только на home/section/taxonomy. */ -}}
-{{- if or .IsHome .IsSection (eq .Kind "taxonomy") (eq .Kind "term") -}}
-  {{- with .Paginator }}
-    {{- if gt .PageNumber 1 }}
+{{- if $meta.paged }}
 <meta name="robots" content="noindex, follow">
-    {{- end }}
-  {{- end }}
 {{- end }}
 
 {{- /* noindex для тонких term-страниц (теги/категории с <2 постами).
