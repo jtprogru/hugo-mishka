@@ -5,7 +5,7 @@
 # принудительно lower-case'ит ключи в Params.* — Fuse в таком виде их
 # не понимает. Data-файлы сохраняют case как написано.
 #
-# search.html сначала смотрит site.Data.fuse, потом fallback на
+# search.html сначала смотрит hugo.Data.fuse, потом fallback на
 # site.Params.fuseOpts (legacy). Если нет ни того ни другого —
 # поиск использует Fuse-дефолты.
 isCaseSensitive: false

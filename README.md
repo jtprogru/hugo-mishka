@@ -11,8 +11,8 @@
 - Палитра Catppuccin (Latte и Macchiato) с акцентом Sapphire. О характере блога и иллюстрациях — в [BRANDING.md](./BRANDING.md).
 - Типографика из дизайн-системы, ширина текста статьи до 720 px.
 - Главная: profile-hero + сетка проектов из `data/projects.yaml` + сетка свежих постов с превью.
-- Render-hooks для codeblock (язык в углу + copy-кнопка) и изображений (`<picture>` с AVIF/WebP).
-- Sticky-TOC с активной секцией по scroll.
+- Блоки кода с языком и кнопкой копирования. Для JPEG, PNG и WebP из ресурсов статьи — `<picture>` с WebP и опциональным AVIF.
+- Закреплённое оглавление с подсветкой текущего раздела при прокрутке.
 - Шорткоды: `callout` (note/tip/important/warn/danger), `refresh-banner`, `telegram-cta`, `thin-place`, `tr`, `kbd`, `figure`, `audio`, `video`, `collapse`.
 - Подсветка кода Chroma: одна таблица стилей для обеих тем.
 - Поиск через Fuse.js (опционально).
@@ -21,7 +21,7 @@
 - Self-hosted шрифты из дизайн-системы (IBM Plex Sans + Iosevka), unicode-range сабсеты, `font-display: swap`, без Google Fonts.
 - Навигация с клавиатуры, видимый фокус, ARIA-разметка и `prefers-reduced-motion`.
 - Основные стили подключаются до первой отрисовки, в том числе без JavaScript.
-- Только Hugo Pipes, никаких сборщиков и `node_modules`.
+- Сборка стилей и скриптов через Hugo Pipes.
 
 ## Требования
 
@@ -138,6 +138,7 @@ date: 2026-01-01
 ```yaml
 params:
   author: "Your Name"
+  mainSections: [posts]      # типы материалов для главной, поиска и RSS
   defaultTheme: auto         # auto | light | dark — стартовое значение тогглера
   ShowReadingTime: true
   ShowCodeCopyButtons: true
@@ -242,7 +243,7 @@ params:
   #   manifestPath: "/manifest.json"
   #   themeColor: "#24273a"
 
-  # RSS: полный текст постов + inline-CSS. По умолчанию on.
+  # RSS главной: полный текст постов и стили в content:encoded.
   # rssFullContent: true
   # rssLimit: 20
 ```
@@ -261,9 +262,42 @@ Favicon разводит `media="(prefers-color-scheme: …)"` прямо в `<h
 
 Пары независимы: можно задать `favicon_dark`, не задавая `favicon32x32_dark`. Иконка без пары выводится как раньше, без `media`. `apple-touch-icon` и `mask-icon` пар не имеют намеренно — iOS рисует иконку на своей плашке и media у неё не читает, а `mask-icon` одноцветный по устройству, цвет задаётся параметром `safari_pinned_tab_color`.
 
-## Pinned posts
+## Где показывать запись
 
-Поставь `pinned: true` во фронтматтере поста — он поднимется в начало `latest_posts` на главной и в `/posts/` (на текущей странице пагинации). В карточке появится `★`-badge и тонкая accent-полоска слева.
+Главная, поисковый индекс и RSS главной выбирают страницы по `type` из `params.mainSections`. По умолчанию Hugo берёт тип из имени раздела. Флаги во фронтматтере действуют независимо:
+
+| Параметр | Действие |
+|---|---|
+| `pinned: true` | Показывает запись со звездой первой на главной и в начале своей страницы `/posts/`. Не переносит её между страницами пагинации. |
+| `hiddenInHomeList: true` | Исключает из блока свежих постов. |
+| `searchHidden: true` | Исключает из поискового индекса. |
+| `private: true` | Исключает из RSS главной. Не защищает саму страницу и не исключает её из поиска. |
+
+Эти флаги не ограничивают доступ к содержимому. Не публикуй конфиденциальные данные в статическом сайте.
+
+## Обложки
+
+Если начал с примера «Первая запись», перенеси `content/posts/hello.md` в `content/posts/hello/index.md`. Положи рядом `cover.jpg` и добавь во фронтматтер:
+
+```yaml
+cover:
+  image: cover.jpg
+  alt: "Стойки в серверной"
+  caption: "Первый машинный зал"
+  linkFullImages: true
+```
+
+Для `image: cover.jpg` тема ищет файл по точному пути: сначала среди ресурсов страницы, затем в `assets/covers/` и `assets/`. Если ресурса нет, адрес считается от корня сайта, а при `relative: true` — от URL статьи. Путь `/images/cover.jpg` сразу указывает на `static/images/cover.jpg` с учётом `baseURL`. Внешние URL передаются без обработки.
+
+Для локальных ресурсов JPEG, PNG и WebP Hugo создаёт миниатюры и адаптивные варианты. В статье предзагрузка и `<picture>` используют один набор размеров. Для SVG положи рядом одноимённый `.png`, `.jpg` или `.webp`, чтобы соцсети получили растровое превью. Для статической или внешней картинки размеры в Open Graph можно задать через `cover.width` и `cover.height`.
+
+Флаги работают в `params.cover` сайта и `cover` страницы. Значение `true` на любом уровне скрывает обложку:
+
+- `hiddenInList` — на главной и в списках;
+- `hiddenInSingle` — в статье и её предзагрузке;
+- `hidden` — везде, включая RSS и метаданные записи.
+
+Первые два флага не отключают RSS и превью для соцсетей. В RSS для ресурса Hugo доступны `enclosure` и `media:thumbnail`, для остальных адресов — только `media:thumbnail`. Если у записи нет подходящего превью, `params.cover.defaultImage: fallback.jpg` задаёт запасное изображение из `assets/covers/` для соцсетей, но не для статьи или RSS.
 
 ## Оглавление и режим чтения
 
@@ -271,7 +305,7 @@ Favicon разводит `media="(prefers-color-scheme: …)"` прямо в `<h
 
 Для постов оглавление включено по умолчанию. В `params` можно задать `ShowToc: false` или `tocOpen: true`. Во фронтматтере страницы `toc: true` или `ShowToc: true` включают оглавление, `disableToc: true`, `toc: false` или `ShowToc: false` отключают его. `tocOpen` задаёт начальное состояние, а `disableAnchoredHeadings: true` убирает ссылки `#` у заголовков независимо от оглавления.
 
-Нажми `f` на странице любого поста — включится фокус-режим: скроет шапку, футер, share, related, toc, post-nav и cover, оставит только заголовок, мета и текст. Esc или повторное `f` — выйти. JS — ~30 строк, без зависимостей.
+Нажми `f` на странице любого поста — включится фокус-режим: скроет шапку, футер, share, related, toc, post-nav и cover, оставит только заголовок, мета и текст. Esc или повторное `f` — выйти. Переключение работает без сторонних библиотек.
 
 ## Код, формулы и схемы
 
@@ -298,15 +332,24 @@ markup:
 
 **При обновлении:** замени старые MathJax-формулы `$…$` на `\(…\)`. Одиночные доллары теперь остаются в тексте в обоих рендерерах, чтобы цены вроде `$10` и `$20` не превращались в формулу.
 
+### Готовые схемы и формулы
+
+Тема умеет использовать готовые файлы сайта. Она не включает генератор схем или формул. Для работы в браузере эти файлы не обязательны.
+
+- Mermaid: в `assets/mermaid/` положи `<hash>.svg` и при необходимости `<hash>.dark.svg`. `hash` — SHA-256 от содержимого блока после `strings.TrimSpace`. Нужен как минимум светлый SVG. Он вставляется прямо в HTML, поэтому используй только доверенные файлы. При смене палитры перегенерируй их в проекте сайта.
+- Для внешних обработчиков без JavaScript можно добавить `assets/mermaid/<hash>.png` к готовой схеме и `assets/math/<hash>.png` для формул. Для формулы хеш считается от `block|<tex>` или `inline|<tex>`, где `<tex>` — точное значение `.Inner` из хука Goldmark. Для строчной формулы подготовь PNG с двукратным разрешением.
+
+Если PNG найден, хук указывает его URL в `data-png`. Чтобы использовать этот атрибут в Telegram Instant View, допиши соответствующее правило в шаблоне своего сайта.
+
 ## PWA
 
 Включи `params.PWA.enabled: true`, добавь `static/manifest.json` и `content/offline.md` по образцу `exampleSite`. Область действия Service Worker совпадает с каталогом `sw.js`. Для публикации в подкаталоге используй в манифесте пути относительно самого файла.
 
 Для страниц воркер сначала обращается к сети, для статики сначала проверяет кеш и обновляет его в фоне. В кеше до 100 записей плюс `/offline/`. Имена кешей включают путь сайта и версию `CACHE` из `assets/js/sw.js`. Старый общий кеш `mishka-v1` воркер не читает и не удаляет: неизвестно, какой установке он принадлежит.
 
-### Данные проекта
+## Данные проекта
 
-- `data/projects.yaml` — список проектов для сетки на главной:
+- `data/projects.yaml` — проекты для главной при `params.profileMode.enabled: true`. Блок настраивается через `params.homeSections.projects`: `enabled` (по умолчанию `true`), `featuredOnly` (`false`), `limit` (`6`) и `moreLink`. Для отдельной страницы создай `content/projects.md` с `layout: projects`.
 
   ```yaml
   - name: my-tool
@@ -343,23 +386,23 @@ markup:
    ---
    ```
 
-3. По желанию — переопредели Fuse-настройки через `params.fuseOpts`:
+3. При необходимости создай `data/fuse.yaml` по [примеру демосайта](./exampleSite/data/fuse.yaml):
 
    ```yaml
-   params:
-     fuseOpts:
-       threshold: 0.35
-       includeMatches: false
+   threshold: 0.35
+   includeMatches: false
    ```
+
+   Hugo сохраняет регистр ключей в `data/`. Устаревший вариант `params.fuseOpts` используется только при отсутствии настроек в `data/fuse.yaml`: Hugo приводит его ключи к нижнему регистру, поэтому параметры вроде `includeMatches` не распознаются.
 
 Fuse.js (v7, basic) подключается только на странице `/search/`. Индекс берётся для текущего языка. `searchHidden: true` во фронтматтере исключает запись из индекса, но не закрывает доступ к статье. В выдаче отображаются первые 100 совпадений.
 
 ## Telegram Instant View
 
-Тема выставляет всё необходимое для Telegram, чтобы ссылки на твои посты получали кнопку «Просмотр» (Instant View) и красивое превью внутри Telegram:
+Тема предоставляет разметку и метаданные, которые может использовать шаблон Telegram:
 
 - семантический `<article>` с `<h1 class="post__title">` и `<div class="post__content">`;
-- `og:title` / `og:description` / `og:image` (+ `og:image:alt` / `width` / `height`, если заданы в `cover`);
+- `og:title`, `og:description` и при наличии превью `og:image` с доступными размерами и подписью;
 - `article:published_time`, `article:modified_time`, `article:author`, `article:tag`, `article:section`;
 - `te:channel` (если задан `params.telegramChannel`).
 
@@ -370,10 +413,8 @@ Fuse.js (v7, basic) подключается только на странице 
 1. Открой [Instant View Editor](https://instantview.telegram.org/my).
 2. Вставь URL любого своего поста.
 3. В колонку «Template» скопируй содержимое `docs/telegram-instant-view.iv`.
-4. Поправь правило `?path` под структуру своего сайта (если посты лежат не в `/posts/`).
-5. Жми **Track Changes** → **Submit Template** — Telegram-команда ревьюит шаблоны, через несколько дней он начнёт работать для всех ссылок твоего домена.
-
-Пока шаблон не одобрен, IV работает только в самом редакторе и в группах/каналах, где ты вручную включил его через `?` после ссылки.
+4. Поправь `?path` с учётом префикса сайта и языка. Проверь автора, обложку, код, схемы и формулы на реальных статьях.
+5. Отправь шаблон на рассмотрение в Telegram. Публикация сайта сама по себе не включает Instant View. Правила и доступность функции определяет [Telegram](https://instantview.telegram.org/docs).
 
 ## Шорткоды
 
@@ -418,6 +459,8 @@ Fuse.js (v7, basic) подключается только на странице 
 {{< video src="/media/demo.mp4" poster="/media/demo.jpg" >}}
 ```
 
+Пути `src` в `figure`, `audio` и `video`, а также `poster` в `video` с начальным `/` считаются от `baseURL`. Например, при публикации в `/blog/` файл `static/media/demo.mp4` получит адрес `/blog/media/demo.mp4`. Относительные пути без `/` остаются относительно страницы. Файлы из примеров добавь в свой проект самостоятельно.
+
 Bidi-обёртки (для смешанных направлений в одном посте):
 
 ```markdown
@@ -433,33 +476,20 @@ Raw HTML — когда нужно вставить произвольный ф�
 {{< /rawhtml >}}
 ```
 
-Требует `markup.goldmark.renderer.unsafe: true` в `hugo.yaml`.
+`rawhtml` передаёт содержимое без экранирования, даже если `markup.goldmark.renderer.unsafe` выключен. Для шорткода менять настройку не нужно. Используй его только для доверенного HTML.
 
 ## Хуки для расширения
 
 В проекте, использующем тему, эти partial-хуки подхватываются без оверрайда всего шаблона:
 
-- `layouts/_partials/extend_head.html` — добавить своё в `<head>` (последним перед `</head>`).
+- `layouts/_partials/extend_head.html` — добавить своё в конец `<head>`.
 - `layouts/_partials/extend_footer.html` — добавить своё перед `</body>` (после всех скриптов темы).
-- `layouts/_partials/extend_post_content.html` — вставить блок сразу после статьи (и related-posts), внутри контейнера single-страницы.
+- `layouts/_partials/extend_post_content.html` — вставить блок после статьи, похожих материалов и комментариев, внутри контейнера single-страницы.
 - `layouts/_partials/comments.html` — подключить свою систему комментариев. По умолчанию файл пуст. Шаблон `single.html` вызывает его при `params.ShowComments: true`. Во фронтматтере `comments: true` или `comments: false` переопределяет настройку сайта.
 
 **При обновлении:** если раньше твой `comments.html` выводился без настройки, добавь `ShowComments: true` в `params`. Без этого вызов теперь пропускается.
 
-Пример переопределения в проекте:
-
-```html
-{{- /* layouts/_partials/comments.html — пример Giscus */ -}}
-{{- if .IsPage -}}
-<section class="comments" aria-label="{{ i18n "comments_label" }}">
-  <script src="https://giscus.app/client.js"
-          data-repo="user/repo"
-          data-mapping="pathname"
-          data-theme="preferred_color_scheme"
-          crossorigin="anonymous" async></script>
-</section>
-{{- end -}}
-```
+Например, для Giscus сгенерируй код подключения для своего репозитория и категории обсуждений на [giscus.app](https://giscus.app/). Вставь полученный `<script>` в `layouts/_partials/comments.html` своего сайта.
 
 ## Архитектура
 
@@ -471,9 +501,9 @@ Raw HTML — когда нужно вставить произвольный ф�
 - `assets/css/vendor/mishka-ds/` — цвет, типографика, каркас, компоненты и обвязка сайта из дизайн-системы (см. ниже). В теме не правится.
 - [`layouts/_partials/head.html`](./layouts/_partials/head.html) собирает CSS через Hugo Pipes. Токены, шрифты, базовые стили, каркас и `assets/css/header.css` встраиваются в HTML. Компоненты, Chroma, печать и `assets/css/modules/*.css` попадают во внешний файл `mishka.css` с отпечатком в production.
 - `assets/css/rss-inline.css` и `layouts/redirect.html` используют автономные стили: у RSS-ридера и страницы перенаправления нет основного CSS сайта. При смене палитры проверь их отдельно.
-- Сетка статьи и оформление оглавления приходят из `vendor/mishka-ds/components.css`, подсветка кода для обеих тем — из `vendor/mishka-ds/chroma.css`.
+- Сетка статьи и оформление оглавления приходят из `assets/css/vendor/mishka-ds/components.css`, подсветка кода для обеих тем — из `assets/css/vendor/mishka-ds/chroma.css`.
 - `assets/js/` — `theme-toggle.js`, `code-copy.js`, `toc-active.js`, `search.js` + `vendor/fuse.basic.min.js`.
-- SVG-иконки — встроены в `_partials/svg.html` (path-карта по именам).
+- SVG-иконки встроены в `layouts/_partials/svg.html` (карта по именам).
 - `static/fonts/{ibm-plex-sans,iosevka}/` — self-hosted шрифты системы, unicode-range сабсеты (latin, latin-ext, cyrillic, cyrillic-ext; у моноширинного latin-ext нет).
 - `i18n/{ru,en}.yaml` — строки интерфейса.
 

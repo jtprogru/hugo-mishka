@@ -8,22 +8,14 @@
           CSS переключает видимость через `:root[data-theme="..."]`.
           Если есть только light — inline'им её одну (на dark-странице
           может выглядеть бледно, но это лучше, чем CDN-fetch).
-       2) Если SVG-кэша нет совсем — fallback на runtime: оставляем
-          <pre class="mermaid">, mermaid_init.html подгружает 330KB
-          ESM bundle и рендерит на клиенте.
+       2) Без светлого SVG оставляем <pre class="mermaid"> для рендера в браузере.
 
-       Хэширование: sha256 от `strings.TrimSpace .Inner`. То же самое делает
-       scripts/mermaid-prerender.py в проекте jtprog.ru. Любое расхождение
-       пробелов/нормализации между этими двумя местами сломает lookup. */ -}}
+       Генератор SVG в проекте сайта должен считать sha256 от `strings.TrimSpace .Inner`. */ -}}
 {{- $code := strings.TrimSpace .Inner -}}
 {{- $hash := sha256 $code -}}
 {{- $light := resources.Get (printf "mermaid/%s.svg"      $hash) -}}
 {{- $dark  := resources.Get (printf "mermaid/%s.dark.svg" $hash) -}}
-{{- /* Растровая копия светлой схемы. На странице не показывается никогда —
-       нужна только парсерам, которые не умеют SVG. Прежде всего это Telegram
-       Instant View: без PNG пост со схемой приходится целиком помечать
-       @unsupported, и IV для него не генерится вовсе. Цена для читателя —
-       один атрибут в разметке, картинка не запрашивается. */ -}}
+{{- /* data-png — необязательная ссылка для обработчиков, не поддерживающих SVG. */ -}}
 {{- $png   := resources.Get (printf "mermaid/%s.png"      $hash) -}}
 {{- if $light -}}
 <figure class="mermaid mermaid--prerendered" aria-label="{{ i18n "mermaid_diagram" }}"{{ with $png }} data-png="{{ .Permalink }}"{{ end }}>

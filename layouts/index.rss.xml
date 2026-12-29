@@ -3,11 +3,9 @@
        Что внутри:
        - <description> поста содержит полный .Content (после нашего
          render-hooks pipeline), а не короткое summary;
-       - inline CSS в начале <description> делает чтение в RSS-ридерах
-         минимально приятным (заголовки, code, blockquote, картинки);
-       - <enclosure> для cover-картинки + <media:thumbnail>;
-       - <category> для тегов + категорий;
-       - всё совместимо с Atom/RSS-парсерами (Feedly, Inoreader, NetNewsWire).
+       - автономные стили в начале <content:encoded>;
+       - <media:thumbnail> для обложек, <enclosure> только для ресурсов Hugo;
+       - <category> для тегов и категорий.
 
        Управление полнотекстом:
          site.Params.rssFullContent (по умолчанию true) — если false,
@@ -19,10 +17,7 @@
   {{- $pages = first $limit $pages -}}
 {{- end -}}
 
-{{- /* Inline-CSS для description: читаем из assets/css/rss-inline.css —
-       один источник правды, который не уезжает из синка с палитрой
-       основной темы. Файл намеренно лежит ВНЕ css/modules/, так что
-       не попадает в основной CSS-бандл сайта. */ -}}
+{{- /* Стили RSS лежат вне css/modules/, чтобы не попасть в CSS сайта. */ -}}
 {{- $cssRes := resources.Get "css/rss-inline.css" -}}
 {{- $css := "" -}}
 {{- with $cssRes }}{{ $css = .Content }}{{ end -}}

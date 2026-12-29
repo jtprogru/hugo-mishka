@@ -6,7 +6,7 @@
 #   1. Открой Instant View Editor: https://instantview.telegram.org/my
 #   2. Введи URL любого поста на твоём сайте (например https://example.com/posts/my-post/).
 #   3. В правой колонке "Template" вставь содержимое этого файла.
-#   4. Поправь правила ?path и host под свой домен.
+#   4. Поправь ?path с учётом каталога сайта, языка и раздела статей.
 #   5. Жми "Track Changes" → "Submit Template" → подождай ревью от Telegram-команды.
 #
 # Документация по синтаксису: https://instantview.telegram.org/docs
@@ -22,9 +22,8 @@
 # Заголовок берём из <h1 class="post__title">.
 title:      $body//article[contains-token(@class, "post")]//h1[contains-token(@class, "post__title")]
 
-# Автор и его профиль — из meta-тегов (Hugo-тема выставляет их в head_meta.html).
-author:     //meta[@name="author"]/@content
-author_url: //meta[@property="article:author"]/@content
+# article:author содержит имя автора статьи, а не адрес его профиля.
+author:     //meta[@property="article:author"]/@content
 
 # Дата публикации — из article:published_time (ISO-8601).
 published_date: //meta[@property="article:published_time"]/@content
@@ -54,6 +53,8 @@ body: $body//article[contains-token(@class, "post")]//div[contains-token(@class,
 @remove: $body//*[contains-token(@class, "header")]
 @remove: $body//*[contains-token(@class, "post__header-meta")]
 
+# Для готовых схем и формул правила обработки data-png добавляет сайт.
+
 # === Подсветка кода ===
 # Hugo (Chroma) рендерит блоки кода как <div class="highlight"><pre>...</pre></div>.
 # IV отображает <pre> монопространственно — этого достаточно.
@@ -63,5 +64,5 @@ body: $body//article[contains-token(@class, "post")]//div[contains-token(@class,
 
 # === Callouts ===
 # Наши .callout — это <aside>. Telegram IV рендерит aside как pull-quote.
-# Если хочется иной поведения — преобразуй в <blockquote>:
+# Если хочется иного поведения — преобразуй в <blockquote>:
 # @replace_tag(<blockquote>): $body//aside[contains-token(@class, "callout")]

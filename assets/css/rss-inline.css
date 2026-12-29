@@ -1,13 +1,6 @@
-/* Inline-CSS, который тема вкладывает в <description> каждого item'а
-   RSS-фида (layouts/index.rss.xml). RSS-ридеры (Feedly, Inoreader,
-   NetNewsWire) уважают <style> внутри description с переменной
-   степенью энтузиазма — это базовый fallback, достаточный для читаемой
-   типографики, не более.
-
-   Цвета продублированы литералами из светлой палитры дизайн-системы:
-   CSS-переменные тут не работают, ридер получает голый фрагмент без токенов.
-   Единственное место темы, где хекс написан руками, — поправь синхронно, если
-   в mishka-ds изменятся --bg / --fg / --accent / --border. */
+/* Стили для <content:encoded> полнотекстового RSS (layouts/index.rss.xml).
+   Ридер получает фрагмент без токенов сайта. При смене светлой палитры
+   в mishka-ds проверь цвета здесь отдельно. */
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
