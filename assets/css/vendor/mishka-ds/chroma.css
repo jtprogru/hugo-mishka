@@ -136,7 +136,7 @@
 .chroma .ow,
 .chroma .gh,
 .chroma .gu,
-.chroma .gs { font-weight: 700; }
+.chroma .gs { font-weight: var(--fw-bold); }
 
 /* Ошибка разбора и диффы: тут цвет несёт смысл, поэтому берётся не из
    палитры подсветки, а из семантики системы. Значения --c-*-text проверены на
@@ -151,7 +151,8 @@
 .chroma .gu { color: var(--syn-keyword); }
 
 /* Подсветка строки и каркас таблицы с номерами — без цвета текста. */
-.chroma .hl { background: var(--border-strong); }
+.chroma .hl { background: var(--code-highlight-bg, var(--code-bg)); position: relative; }
+.chroma .hl::before { content: '◆'; position: absolute; inset-inline-end: 100%; user-select: none; }
 
 .chroma .ln,
 .chroma .lnt {
