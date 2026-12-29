@@ -3,7 +3,7 @@
        Включается:
        - frontmatter `math: true`
        - site.Params.math = true (глобально)
-       - авто-детектом — на странице встречаются `$$..$$` или `\(..\)`
+       - авто-детектом — на странице встречаются `$$..$$`, `\[..\]` или `\(..\)`
 
        Выбор рендерера через site.Params.mathRenderer:
        - "mathjax" (по умолчанию) — полный TeX/MathML/HTML, ~1 MB
@@ -15,7 +15,7 @@
 {{- $enabled := or .Params.math site.Params.math -}}
 {{- if not $enabled -}}
   {{- $raw := .RawContent -}}
-  {{- if or (strings.Contains $raw "$$") (strings.Contains $raw "\\(") -}}
+  {{- if or (strings.Contains $raw "$$") (strings.Contains $raw "\\[") (strings.Contains $raw "\\(") -}}
     {{- $enabled = true -}}
   {{- end -}}
 {{- end -}}

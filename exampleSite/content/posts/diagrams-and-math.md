@@ -31,7 +31,7 @@ sequenceDiagram
 
 ## Math
 
-Формула Эйлера inline: $e^{i\pi} + 1 = 0$.
+Формула Эйлера inline: \(e^{i\pi} + 1 = 0\).
 
 Полный display:
 
@@ -45,9 +45,7 @@ $$
 \begin{bmatrix}
 a & b \\
 c & d
-\end{bmatrix}^{-1}
-=
-\frac{1}{ad-bc}
+\end{bmatrix}^{-1} = \frac{1}{ad-bc}
 \begin{bmatrix}
 d & -b \\
 -c & a
