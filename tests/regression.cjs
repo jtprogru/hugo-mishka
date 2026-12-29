@@ -124,7 +124,7 @@ test('MSH-19/12: минимальный сайт из README без меню и 
   const readme = fs.readFileSync(path.join(theme, 'README.md'), 'utf8');
   const config = readme.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
   const post = readme.match(/`content\/posts\/hello\.md`:\n\n```markdown\n([\s\S]*?)```/)[1];
-  put('minimal/hugo.yaml', config + 'theme: mishka\n');
+  put('minimal/hugo.yaml', config);
   put('minimal/content/posts/hello.md', post);
   fs.mkdirSync(path.join(site, 'minimal/themes'));
   fs.symlinkSync(theme, path.join(site, 'minimal/themes/mishka'), 'dir');

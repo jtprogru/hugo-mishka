@@ -2,7 +2,7 @@
 
 Самостоятельная Hugo-тема для [jtprog.ru](https://jtprog.ru) — без зависимостей от других тем, с акцентом на читаемость длинных технических постов, mobile-first вёрстку и оригинальный дизайн.
 
-> README описывает ветку `main`. Изменения после последнего тега — в [CHANGELOG.md](./CHANGELOG.md). До версии 1.0 параметры темы и шорткоды могут меняться.
+> Тема развивается в `main` без отдельных релизов. Блог подключает её через Git-подмодуль и фиксирует проверенный коммит. Изменения и инструкции по обновлению — в [CHANGELOG.md](./CHANGELOG.md).
 
 ## Особенности
 
@@ -26,7 +26,7 @@
 ## Требования
 
 - Hugo **0.170.0 или новее**. Достаточно стандартной сборки. Версию можно проверить командой `hugo version`.
-- Для Hugo Modules дополнительно нужны Git и Go (в [go.mod](./go.mod) указана версия 1.26.3). Для установки через Git-подмодуль Go не нужен. Сборка сайта не требует Node.js.
+- Git для подключения темы. Для сборки сайта не нужны Go и Node.js.
 
 ## Локальная разработка темы
 
@@ -41,7 +41,7 @@ make dev      # запустить демосайт
 Если Hugo уже доступен в `PATH`, можно сразу выполнить `make dev` без mise.
 Откройте <http://localhost:1313/>. Hugo покажет `exampleSite` с черновиками и обновит страницу при изменении темы.
 
-Чтобы установить последнюю стабильную версию Hugo и записать её точный номер в `mise.toml`, выполните `make update-hugo` (или `make update`). Затем запустите `make check` и добавьте обновлённый `mise.toml` в коммит.
+Чтобы установить последнюю стабильную версию Hugo и записать её точный номер в `mise.toml`, выполните `make update-hugo` (или `make update`). Обнови версию разработки также в [матрице CI](./.github/workflows/check.yml) и выполни `make check build test`.
 
 - `make check` — проверить сборку в памяти. Предупреждения Hugo считаются ошибками.
 - `make build` — собрать минифицированный сайт в `exampleSite/public/`.
@@ -50,19 +50,37 @@ make dev      # запустить демосайт
 
 ### Регрессионные проверки темы
 
-`make test` собирает временные сайты из текущей темы, проверяет их в Chromium и тестирует синхронизацию DS в одноразовой копии. Для тестов нужны Node.js 22+ и тестовые зависимости. Соседний клон DS не требуется. Установка из корня темы:
+[GitHub Actions](./.github/workflows/check.yml) при push в `main` и в pull request к `main` проверяет минимальную и рабочую версии Hugo. CI только собирает демосайт и запускает тесты. Он не публикует модуль, не создаёт теги, не обновляет подмодуль блога и не запускает деплой.
+
+`make test` собирает временные сайты из текущей темы, проверяет их в Chromium и тестирует синхронизацию DS в одноразовой копии. В CI используется Node.js 24. Соседние клоны блога и DS не требуются. Для локального прогона из корня темы:
 
 ```bash
-npm install --prefix tests --no-package-lock
-./tests/node_modules/.bin/playwright install chromium
-make test
+npm ci --prefix tests --ignore-scripts
+./tests/node_modules/.bin/playwright install chromium --only-shell
+make check build test
 ```
 
 Mermaid, MathJax и KaTeX в тестах загружаются из локальных пакетов. Для проверки другой версии Hugo укажи `make test HUGO=/путь/к/hugo`.
 
 Тест `MSH-07` открывает главную, статью и статью с обложкой в новых контекстах Chromium (1440 × 850) с локального сервера. Для каждой страницы он измеряет FCP и LCP в мс и суммирует сдвиги без недавнего ввода при обычной загрузке и задержке CSS на 700 мс. Порог суммы сдвигов — 0,1. Это проверка стабильности разметки, а не полевые Core Web Vitals: при медленной загрузке таблицы стилей браузер дольше ждёт первой отрисовки.
 
-## Установка
+## Подключение в jtprog.ru
+
+В рабочем каталоге блога `make serve` использует `themes/mishka-dev` — симлинк на локальный клон темы. `make build-prod` и сборка сайта в GitHub Actions используют `themes/mishka` — Git-подмодуль. `branch = main` в `.gitmodules` задаёт ветку для обновления. Обычная сборка берёт SHA, записанный в репозитории блога, а не последний коммит на момент сборки.
+
+После проверки изменений в `main` темы обнови подмодуль **из корня блога**:
+
+```bash
+make update-theme
+git diff --submodule=log -- themes/mishka
+make mermaid-check math-check build-prod
+git add themes/mishka
+git diff --cached --submodule=log -- themes/mishka
+```
+
+Зафиксируй обновление отдельным коммитом в блоге. Чтобы воспроизвести уже записанную ревизию после клонирования, используй `git submodule update --init themes/mishka` без `--remote`.
+
+## Минимальный сайт для проверки
 
 Для нового сайта выполни:
 
@@ -70,51 +88,21 @@ Mermaid, MathJax и KaTeX в тестах загружаются из локал
 hugo new site blog --format yaml
 cd blog
 git init
+git submodule add -b main https://github.com/jtprogru/hugo-mishka.git themes/mishka
 ```
 
-Замени содержимое `hugo.yaml` на минимальную конфигурацию. Если сайт уже есть, перейди в его корень и проверь эти параметры, не заменяя свой конфиг:
+Замени содержимое `hugo.yaml` на минимальную конфигурацию:
 
 ```yaml
 baseURL: https://example.org/blog/
+theme: mishka
 title: Мой блог
 defaultContentLanguage: ru
 params:
   mainSections: [posts]
 ```
 
-Укажи свой `baseURL` с завершающим `/`. Выбери **один** способ подключения ниже. Ключи `module` и `theme` указываются на верхнем уровне `hugo.yaml`, не внутри `params`.
-
-### Hugo Modules
-
-Если у сайта ещё нет `go.mod`, выполни `hugo mod init example.org/blog`, подставив путь своего модуля. Затем установи тему:
-
-```bash
-hugo mod get github.com/jtprogru/hugo-mishka@main
-```
-
-`@main` берёт текущую ветку, а `@latest` может вернуть более старый релиз. Для воспроизводимой сборки сохрани `go.mod` и `go.sum` в Git. Чтобы обновить тему, повтори `hugo mod get` и выполни `hugo mod tidy`.
-
-Добавь в `hugo.yaml`:
-
-```yaml
-module:
-  imports:
-    - path: github.com/jtprogru/hugo-mishka
-```
-
-### Git-подмодуль
-
-```bash
-git submodule add https://github.com/jtprogru/hugo-mishka themes/mishka
-```
-
-В `hugo.yaml`:
-
-```yaml
-theme: mishka
-```
-
-После клонирования сайта выполни `git submodule update --init themes/mishka`. Для перехода на новую ревизию — `git submodule update --remote themes/mishka`. Сохрани в Git `.gitmodules` и ссылку на ревизию подмодуля.
+Укажи свой `baseURL` с завершающим `/`. Сохрани в Git `.gitmodules` и ссылку на ревизию `themes/mishka`.
 
 ### Первая запись
 
@@ -511,7 +499,7 @@ Raw HTML — когда нужно вставить произвольный ф�
 
 Цвет, шрифты, ритм и компоненты приезжают из [`@jtprogru/mishka-ds`](https://github.com/jtprogru/mishka-ds) — одного источника для блога, резюме, презентаций и схем. Раньше всё это жило в теме копией, и копии расходились.
 
-Тема не собирается npm'ом: hugo-модуль должен ставиться одной строкой, без `node_modules` и submodule'ов. Поэтому собранные слои системы лежат в репозитории вендорной копией в `assets/css/vendor/mishka-ds/`, а обновляет её скрипт:
+Чтобы собирать блог без npm и вложенного подмодуля DS, тема хранит готовые стили в `assets/css/vendor/mishka-ds/`. Обновление из корня темы:
 
 ```bash
 make sync-ds                       # по умолчанию ../mishka-ds

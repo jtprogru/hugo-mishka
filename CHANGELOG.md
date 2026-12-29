@@ -1,9 +1,8 @@
 # Changelog
 
-Все заметные изменения в `hugo-mishka` фиксируются здесь.
-Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [Semantic Versioning](https://semver.org/lang/ru/).
+Здесь собраны изменения, важные при обновлении `themes/mishka` в блоге. Тема развивается в `main` без релизного цикла. Точную ревизию фиксирует Git-подмодуль в `jtprog.ru`.
 
-## [Unreleased]
+## [main]
 
 ### Changed
 
@@ -16,6 +15,7 @@
 
 ### Added
 
+- GitHub Actions проверяет демосайт и запускает `make test` при push в `main` и в pull request. Публикации и обновления блога в этом процессе нет.
 - `make test`: проверки текущей темы на временных сайтах в Chromium и синхронизации дизайн-системы в отдельной копии. Для сборки сайта Node.js не нужен.
 
 ### Fixed
@@ -141,5 +141,5 @@
 - Hugo Extended `>= 0.146.0` (используется новый layout v0.146+ с `_partials`/`_shortcodes`/`_markup`).
 - Без сборщиков (нет `node_modules`), только Hugo Pipes (`resources.Match`/`Concat`/`Minify`/`Fingerprint`).
 
-[Unreleased]: https://github.com/jtprogru/hugo-mishka/compare/v0.1.0...HEAD
+[main]: https://github.com/jtprogru/hugo-mishka/compare/v0.1.0...main
 [0.1.0]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.1.0
