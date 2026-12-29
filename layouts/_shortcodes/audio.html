@@ -18,6 +18,7 @@
          controls   — true (по умолчанию) */ -}}
 
 {{- $src      := .Get "src" -}}
+{{- if hasPrefix $src "/" }}{{ $src = partial "site_url.html" $src }}{{ end -}}
 {{- $sources  := .Get "sources" -}}
 {{- $type     := .Get "type" -}}
 {{- $caption  := .Get "caption" -}}
@@ -53,7 +54,7 @@
     {{- else -}}
     <source src="{{ $src }}"{{ with $type }} type="{{ . }}"{{ end }}>
     {{- end }}
-    {{ i18n "audio_unsupported" | default "Ваш браузер не поддерживает <audio>." | safeHTML }}
+    {{ i18n "audio_unsupported" }}
   </audio>
   {{- with $caption }}<figcaption>{{ . | $.Page.RenderString }}</figcaption>{{ end -}}
 </figure>

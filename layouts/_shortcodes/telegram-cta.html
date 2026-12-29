@@ -19,7 +19,7 @@
   {{- else if strings.HasPrefix $channel "/" -}}
     {{- /* Ссылка на свой домен — как правило короткий редирект /go/chat/?src=<slug>.
            Без этой ветки t.me приклеивался к пути и ссылка ломалась. */ -}}
-    {{- $href = $channel | relURL -}}
+    {{- $href = partial "site_url.html" $channel -}}
   {{- else -}}
     {{- $handle := strings.TrimPrefix "@" $channel -}}
     {{- $href = printf "https://t.me/%s" $handle -}}

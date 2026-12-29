@@ -20,9 +20,11 @@
          width / height — опционально */ -}}
 
 {{- $src       := .Get "src" -}}
+{{- if hasPrefix $src "/" }}{{ $src = partial "site_url.html" $src }}{{ end -}}
 {{- $sources   := .Get "sources" -}}
 {{- $type      := .Get "type" -}}
-{{- $poster    := .Get "poster" -}}
+{{- $poster    := .Get "poster" | default "" -}}
+{{- if hasPrefix $poster "/" }}{{ $poster = partial "site_url.html" $poster }}{{ end -}}
 {{- $caption   := .Get "caption" -}}
 {{- $preload   := .Get "preload" | default "metadata" -}}
 {{- $autoplay  := eq (.Get "autoplay") "true" -}}
@@ -59,7 +61,7 @@
     {{- else -}}
     <source src="{{ $src }}"{{ with $type }} type="{{ . }}"{{ end }}>
     {{- end }}
-    {{ i18n "video_unsupported" | default "Ваш браузер не поддерживает <video>." | safeHTML }}
+    {{ i18n "video_unsupported" }}
   </video>
   {{- with $caption }}<figcaption>{{ . | $.Page.RenderString }}</figcaption>{{ end -}}
 </figure>

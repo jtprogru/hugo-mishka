@@ -59,6 +59,11 @@ before(async () => {
     if (src === diagrams[1]) put(`assets/mermaid/${hash}.dark.svg`, svg);
   }
   fs.appendFileSync(path.join(site, 'content/posts/diagrams-and-math.md'), '\nЦена: $10 или $20.\n');
+  fs.appendFileSync(path.join(site, 'content/posts/all-shortcodes.md'), `
+{{< audio src="relative.mp3" >}}
+{{< video src="https://example.net/demo.mp4" poster="//example.net/demo.jpg" >}}
+{{< telegram-cta channel="/go/chat/?src=post" >}}
+`);
   put('static/start.html', '<!doctype html><title>Start</title>');
   const headings = Array.from({ length: 36 }, (_, i) => `## Раздел ${i + 1}\n\nТекст.\n`).join('\n');
   put('content/posts/long.md', `---\ntitle: Long\ntocOpen: true\ncover:\n  image: /images/avatar.svg\n---\n${headings}`);
@@ -407,6 +412,13 @@ test('MSH-06: шрифты и ресурсы сайта не выходят за
     assert.ok(preload.every(url => fonts.has(url)));
     assert.ok([...fonts].every(url => url.startsWith(prefix + 'fonts/')));
     assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'), prefix + 'manifest.json');
+    assert.equal(await page.locator('audio audio, video video').count(), 0);
+    const sources = await page.locator('.media source').evaluateAll(nodes => nodes.map(n => n.getAttribute('src')));
+    assert.deepEqual(sources, [prefix + 'media/sample.mp3', prefix + 'media/sample.mp3', prefix + 'media/sample.ogg',
+      prefix + 'media/sample.mp4', 'relative.mp3', 'https://example.net/demo.mp4']);
+    assert.equal(await page.locator('video').first().getAttribute('poster'), prefix + 'media/sample.jpg');
+    assert.equal(await page.locator('video').last().getAttribute('poster'), '//example.net/demo.jpg');
+    assert.equal(await page.locator('.telegram-cta__link').last().getAttribute('href'), prefix + 'go/chat/?src=post');
     await page.goto(prefix);
     for (const img of await page.locator('.profile__avatar, .header__logo-icon:visible').all()) {
       assert.equal(await img.getAttribute('src'), prefix + 'images/avatar.svg');
