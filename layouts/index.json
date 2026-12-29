@@ -1,10 +1,8 @@
 {{- /* Поисковый индекс для Fuse.js. Активируется тем, что в hugo.yaml корня (или
        exampleSite) добавлена JSON в outputs.home: ["HTML", "RSS", "JSON"]. */ -}}
 {{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections -}}
-{{- /* Можно расширить за счёт явного `searchHidden: true` — тогда страница пропускается */ -}}
 [
-{{- range $i, $p := $pages -}}
-{{- if not $p.Params.searchHidden -}}
+{{- range $i, $p := where $pages "Params.searchHidden" "ne" true -}}
 {{- if $i }},{{ end -}}
 {
   "title":   {{ $p.Title | jsonify }},
@@ -15,6 +13,5 @@
   "summary": {{ ($p.Description | default ($p.Summary | plainify)) | jsonify }},
   "content": {{ $p.Plain | jsonify }}
 }
-{{- end -}}
 {{- end -}}
 ]

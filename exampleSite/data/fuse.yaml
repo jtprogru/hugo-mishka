@@ -14,4 +14,4 @@ location: 1
 distance: 1000
 threshold: 0.2
 minMatchCharLength: 0
-keys: ["title", "permalink", "summary", "content"]
+keys: ["title", "url", "tags", "summary", "content"]

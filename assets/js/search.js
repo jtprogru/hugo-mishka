@@ -43,8 +43,9 @@
       setMeta(query ? 'Ничего не найдено по запросу «' + query + '».' : '');
       return;
     }
-    setMeta('Найдено: ' + items.length);
-    var html = items.slice(0, 100).map(function (it) {
+    var visible = items.slice(0, 100);
+    setMeta('Найдено: ' + items.length + (visible.length < items.length ? ', показано: ' + visible.length : ''));
+    var html = visible.map(function (it) {
       var p = it.item || it; // Fuse 7 c/без includeScore возвращает разную форму
       var tags = (p.tags || []).slice(0, 3).map(function (t) {
         return '<span class="search-result__tag">#' + escape(t) + '</span>';
@@ -62,53 +63,37 @@
     resultsEl.innerHTML = html;
   }
 
-  var fuse = null;
-  var data = null;
+  var fuse, loading;
 
-  function ensureFuse(cb) {
-    if (fuse) return cb();
-    setMeta('Загружаю индекс…');
-    fetch(cfg.indexUrl || '/index.json', { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (json) {
-        data = json;
-        if (typeof window.Fuse !== 'function') {
-          throw new Error('Fuse.js не загружен');
-        }
-        fuse = new window.Fuse(data, fuseOpts);
-        setMeta('Индекс готов: ' + data.length + ' постов.');
-        cb();
-      })
-      .catch(function (err) {
+  async function runSearch() {
+    if (loading) return;
+    if (!fuse) {
+      loading = true;
+      setMeta('Загружаю индекс…');
+      try {
+        var response = await fetch(cfg.indexUrl || '/index.json', { credentials: 'same-origin' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        if (typeof window.Fuse !== 'function') throw new Error('Fuse.js не загружен');
+        fuse = new window.Fuse(await response.json(), fuseOpts);
+      } catch (err) {
         setMeta('Не удалось загрузить индекс: ' + err.message);
-      });
+        return;
+      } finally {
+        loading = false;
+      }
+    }
+    // Пока загружался индекс, запрос мог измениться или исчезнуть.
+    var query = input.value.trim();
+    render(query ? fuse.search(query) : [], query);
   }
 
-  function runSearch(query) {
-    query = (query || '').trim();
-    if (!query) { render([], ''); return; }
-    ensureFuse(function () {
-      var results = fuse.search(query);
-      render(results, query);
-    });
-  }
-
-  // debounce
   var t;
   input.addEventListener('input', function () {
     clearTimeout(t);
-    var q = input.value;
-    t = setTimeout(function () { runSearch(q); }, 120);
+    if (!input.value.trim()) return render([], '');
+    t = setTimeout(runSearch, 120);
   });
 
-  // Поддержка ?q=... в URL
-  var params = new URLSearchParams(window.location.search);
-  var q0 = params.get('q');
-  if (q0) {
-    input.value = q0;
-    runSearch(q0);
-  } else {
-    // Прогреем индекс заранее, пока юзер пишет
-    ensureFuse(function () { /* idle */ });
-  }
+  input.value = new URLSearchParams(window.location.search).get('q') || '';
+  runSearch();
 })();

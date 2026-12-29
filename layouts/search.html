@@ -44,8 +44,10 @@
        их не распознаёт. Data-файлы (data/fuse.yaml) сохраняют case
        как написано — это рабочий способ кастомизировать Fuse. */ -}}
 {{- $fuse := or hugo.Data.fuse site.Params.fuseOpts | default dict -}}
+{{- $indexURL := "index.json" | relLangURL -}}
+{{- with site.Home.OutputFormats.Get "JSON" }}{{ $indexURL = .RelPermalink }}{{ end -}}
 {{- $cfg := dict
-    "indexUrl" ("/index.json" | relURL)
+    "indexUrl" $indexURL
     "fuse"     $fuse
 -}}
 <script type="application/json" id="search-config">{{ $cfg | jsonify | safeJS }}</script>
