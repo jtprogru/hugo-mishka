@@ -67,7 +67,7 @@ before(async () => {
   put('static/start.html', '<!doctype html><title>Start</title>');
   const headings = Array.from({ length: 36 }, (_, i) => `## Раздел ${i + 1}\n\nТекст.\n`).join('\n');
   put('content/posts/long.md', `---\ntitle: Long\ntocOpen: true\ncover:\n  image: /images/avatar.svg\n---\n${headings}`);
-  put('content/posts/short.md', '---\ntitle: Short\ntoc: true\n---\n## Единственный заголовок');
+  put('content/posts/short.md', '---\ntitle: Short\ntoc: true\n---\n## Единственный заголовок\n\n```text\n' + 'x'.repeat(240) + '\n```');
   put('content/posts/off.md', `---\ntitle: Off\ndisableToc: true\ntoc: true\ndisableAnchoredHeadings: true\n---\n${headings}`);
   build('/', { HUGO_PAGINATION_PAGERSIZE: '2' });
   put('identity.yaml', fs.readFileSync(path.join(site, 'hugo.yaml'), 'utf8') + `
@@ -120,7 +120,7 @@ async function open(t, url, options = {}) {
   return page;
 }
 
-test('MSH-19: минимальный сайт из README без настроек и данных exampleSite', () => {
+test('MSH-19/12: минимальный сайт из README без меню и данных exampleSite', () => {
   const readme = fs.readFileSync(path.join(theme, 'README.md'), 'utf8');
   const config = readme.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
   const post = readme.match(/`content\/posts\/hello\.md`:\n\n```markdown\n([\s\S]*?)```/)[1];
@@ -521,6 +521,38 @@ test('MSH-02/12/13/14: мобильная шапка, открытое огла�
   await page.locator('.header__logo-icon--dark').waitFor();
 });
 
+test('MSH-02/12: длинная строка прокручивается внутри блока кода', async t => {
+  const page = await open(t, '/posts/short/');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.ok(await page.locator('.codeblock pre').evaluate(pre => {
+      pre.scrollLeft = 100;
+      return pre.scrollLeft > 0 && getComputedStyle(pre).overflowX === 'auto';
+    }));
+  }
+});
+
+test('MSH-12: фокус меню, переключателя темы и фильтров в обеих темах', async t => {
+  const page = await open(t, '/projects/');
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    for (const [from, to] of [
+      [page.locator('.header__nav a').last(), page.locator('[data-theme-toggle]')],
+      [page.locator('.projects-filter').first(), page.locator('.projects-filter').nth(1)]
+    ]) {
+      await from.focus();
+      for (const [key, target] of [['Tab', to], ['Shift+Tab', from]]) {
+        await page.keyboard.press(key);
+        assert.ok(await target.evaluate(el => {
+          const style = getComputedStyle(el);
+          return el.matches(':focus-visible') && parseFloat(style.outlineWidth) >= 2 && style.outlineStyle !== 'none';
+        }), `${colorScheme}: ${key} → ${target}`);
+      }
+    }
+  }
+});
+
 test('MSH-09: видимый фокус поиска по Tab и Shift+Tab в обеих темах', async t => {
   const page = await open(t, '/search/?q=demo');
   const results = page.locator('.search-result__link');
@@ -548,11 +580,6 @@ test('MSH-12: текущее меню, пагинация и фильтр про
   await page.locator('.projects-filter').nth(1).press('Enter');
   assert.notEqual(await pressed.getAttribute('data-filter'), 'all');
   assert.equal(await page.locator('.projects-filter[aria-pressed="true"]').count(), 1);
-  put('minimal.yaml', 'title: Минимальный сайт\n');
-  put('minimal/_index.md', '---\ntitle: Home\n---');
-  build('/minimal/', {}, '--config', 'minimal.yaml', '--contentDir', 'minimal');
-  await page.goto('/minimal/');
-  assert.equal(await page.locator('.header__nav, .header__menu').count(), 0);
 });
 
 test('MSH-15: русские формы счётчиков и локализованные даты', async t => {
