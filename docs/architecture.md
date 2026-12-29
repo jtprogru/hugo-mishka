@@ -14,6 +14,25 @@
 - `static/fonts/{ibm-plex-sans,iosevka}/` — self-hosted шрифты системы, unicode-range сабсеты (latin, latin-ext, cyrillic, cyrillic-ext; у моноширинного latin-ext нет).
 - `i18n/{ru,en}.yaml` — строки интерфейса.
 
+## Поиск
+
+Fuse.js 7.5.0 поставляется как модуль. Чтобы сохранить `window.Fuse` и сборку сайта без npm, браузерный файл готовим один раз при обновлении библиотеки. Из корня темы:
+
+```bash
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  npm install --prefix "$work" --ignore-scripts fuse.js@7.5.0 esbuild@0.28.2
+  src="$work/node_modules/fuse.js/dist/fuse.basic.min.cjs"
+  "$work/node_modules/.bin/esbuild" "$src" --bundle --minify --global-name=Fuse \
+    --banner:js="$(head -n 8 "$src")" --outfile=assets/js/vendor/fuse.basic.min.js
+  cp "$work/node_modules/fuse.js/LICENSE" LICENSES/Apache-2.0.txt
+)
+```
+
+Первые восемь строк исходника — заголовок с версией и лицензией. При обновлении проверь, что он сохранился целиком, и запусти `make test`.
+
 ## Дизайн-система
 
 Цвет, шрифты, ритм и компоненты приезжают из [`@jtprogru/mishka-ds`](https://github.com/jtprogru/mishka-ds) — одного источника для блога, резюме, презентаций и схем. Раньше всё это жило в теме копией, и копии расходились.

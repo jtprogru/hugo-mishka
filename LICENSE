@@ -16,7 +16,7 @@ Copyright © 2026 Михаил Савин (Mikhail Savin), https://jtprog.ru
 Полный текст: [`LICENSES/PolyForm-Noncommercial-1.0.0.md`](LICENSES/PolyForm-Noncommercial-1.0.0.md),
 он же на https://polyformproject.org/licenses/noncommercial/1.0.0
 
-Покрывает: `layouts/`, `assets/`, `i18n/`, `data/`, `static/` (кроме шрифтов),
+Покрывает: `layouts/`, `assets/` (кроме Fuse.js), `i18n/`, `data/`, `static/` (кроме шрифтов),
 `scripts/`, `exampleSite/`, `theme.toml` и документацию репозитория.
 
 Коротко, без замены текста лицензии: этим можно пользоваться, менять и
@@ -45,7 +45,12 @@ Copyright © 2026 Михаил Савин (Mikhail Savin), https://jtprog.ru
 Шрифты — чужая работа, условия PolyForm на них не распространяются, и при
 распространении темы лицензии обязаны ехать вместе с файлами.
 
-## 4. Контент exampleSite
+## 4. Fuse.js — Apache License 2.0
+
+`assets/js/vendor/fuse.basic.min.js` — браузерная сборка Fuse.js, © 2026 Kiro Risk.
+Полный текст: [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt).
+
+## 5. Контент exampleSite
 
 Демо-посты в `exampleSite/content/` написаны как примеры вёрстки. Берите как
 образец, но не выдавайте за свой текст.
