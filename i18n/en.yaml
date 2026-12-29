@@ -46,6 +46,7 @@ read_more: "Read more"
 related_posts: "Related posts"
 translations_label: "Translation"
 toc_title: "Contents"
+heading_link: "Link to section: {{ .Title }}"
 comments_label: "Comments"
 pinned: "Pinned"
 

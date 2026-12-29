@@ -1,49 +1,59 @@
-/* TOC scroll-spy: подсвечивает ссылку в .toc для текущего видимого заголовка. */
+/* Используем ссылки Hugo: уровни заголовков и их id задаёт сайт. */
 (function () {
-  var toc = document.querySelector('.toc');
-  if (!toc) return;
-  var content = document.querySelector('.post__content');
-  if (!content) return;
-
-  var headings = content.querySelectorAll('h2[id], h3[id], h4[id]');
-  if (!headings.length) return;
-
-  var links = toc.querySelectorAll('a[href^="#"]');
-  if (!links.length) return;
-
-  var byId = new Map();
-  links.forEach(function (a) {
-    var id = decodeURIComponent((a.getAttribute('href') || '').replace(/^#/, ''));
-    if (id) byId.set(id, a);
+  var nav = document.querySelector('.post-layout .toc__nav');
+  if (!nav) return;
+  var items = [];
+  nav.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    var id = link.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (_) { /* В пользовательском id возможен одиночный %. */ }
+    var heading = document.getElementById(id);
+    if (heading) items.push({ link: link, heading: heading });
   });
+  if (!items.length) return;
 
-  function setActive(id) {
-    links.forEach(function (a) { a.classList.remove('is-active'); });
-    var link = byId.get(id);
-    if (link) {
-      link.classList.add('is-active');
-      // Прокручиваем список TOC к активной ссылке (если он скроллится)
-      var rect = link.getBoundingClientRect();
-      var tocRect = toc.getBoundingClientRect();
-      if (rect.top < tocRect.top || rect.bottom > tocRect.bottom) {
-        link.scrollIntoView({ block: 'nearest' });
+  var active, frame;
+  function update() {
+    frame = null;
+    var top = parseFloat(getComputedStyle(items[0].heading).scrollMarginTop) + 1;
+    var link = items[0].link;
+    // В конце страницы заголовок по ссылке не всегда доезжает до шапки.
+    var atEnd = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    for (var item of items) {
+      var y = item.heading.getBoundingClientRect().top;
+      if (y > top && !atEnd) break;
+      if (y <= top) link = item.link;
+      if (atEnd && y >= 0 && item.heading.matches(':target')) {
+        link = item.link;
+        break;
       }
     }
+    if (active === link) return;
+    if (active) {
+      active.classList.remove('is-active');
+      active.removeAttribute('aria-current');
+    }
+    active = link;
+    active.classList.add('is-active');
+    active.setAttribute('aria-current', 'location');
+    reveal();
   }
 
-  if (typeof IntersectionObserver === 'undefined') return;
+  // scrollIntoView у ссылки сдвинул бы и саму статью.
+  function reveal() {
+    if (!active || !nav.clientHeight) return;
+    var rect = active.getBoundingClientRect();
+    var box = nav.getBoundingClientRect();
+    if (rect.top < box.top) nav.scrollTop += rect.top - box.top;
+    else if (rect.bottom > box.bottom) nav.scrollTop += rect.bottom - box.bottom;
+  }
 
-  var visible = new Set();
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) visible.add(e.target.id);
-      else visible.delete(e.target.id);
-    });
-    // Берём «первый по DOM» из видимых
-    var firstId = null;
-    headings.forEach(function (h) { if (!firstId && visible.has(h.id)) firstId = h.id; });
-    if (firstId) setActive(firstId);
-  }, { rootMargin: '-80px 0px -65% 0px', threshold: [0, 1] });
-
-  headings.forEach(function (h) { observer.observe(h); });
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('hashchange', schedule);
+  window.addEventListener('load', schedule);
+  nav.closest('details').addEventListener('toggle', reveal);
+  schedule();
 })();

@@ -29,7 +29,7 @@ body.is-reading-mode .post__header {
 
 body.is-reading-mode .post {
   /* Дополнительный воздух вокруг текста, как в Readability-апликухах. */
-  max-width: 720px;
+  max-width: var(--content-width);
   margin-inline: auto;
 }
 

@@ -52,6 +52,7 @@ read_more: "Читать дальше"
 related_posts: "Похожие посты"
 translations_label: "Перевод"
 toc_title: "Содержание"
+heading_link: "Ссылка на раздел: {{ .Title }}"
 comments_label: "Комментарии"
 pinned: "Закреплено"
 

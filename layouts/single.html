@@ -4,7 +4,7 @@
 
        Приоритет (от сильного к слабому):
        1. frontmatter `disableToc: true`  → нет TOC (PaperMod-совместимый legacy-флаг)
-       2. frontmatter `toc: false`        → нет TOC
+       2. frontmatter `toc: false` или `ShowToc: false` → нет TOC
        3. frontmatter `toc: true` или `ShowToc: true` → TOC принудительно
        4. site.Params.ShowToc == false    → нет TOC
        5. авто: TOC, если страница — пост (Type == "post" или Section ∈ mainSections). */ -}}
@@ -14,14 +14,14 @@
 {{- $tocEnabled := false -}}
 {{- if eq .Params.disableToc true -}}
   {{- $tocEnabled = false -}}
-{{- else if eq .Params.toc false -}}
+{{- else if or (eq .Params.toc false) (eq .Params.ShowToc false) -}}
   {{- $tocEnabled = false -}}
 {{- else if or (eq .Params.toc true) (eq .Params.ShowToc true) -}}
   {{- $tocEnabled = true -}}
 {{- else -}}
   {{- $tocEnabled = and $siteTocOn $isPost -}}
 {{- end -}}
-{{- $hasToc := and $tocEnabled (gt (len .TableOfContents) 50) -}}
+{{- $hasToc := and $tocEnabled (eq (len (findRE `<a href="#` .TableOfContents 2)) 2) -}}
 <div class="container">
   {{- partial "breadcrumbs.html" . }}
 
@@ -47,14 +47,15 @@
 
     {{- partial "post_cover.html" (dict "context" . "location" "single") }}
 
-    {{- if $hasToc }}{{ partial "toc.html" . }}{{ end }}
-
-    <div class="post__content md-content">
-      {{- if .Params.disableAnchoredHeadings -}}
-        {{ .Content }}
-      {{- else -}}
-        {{ partial "anchored_headings.html" .Content }}
-      {{- end -}}
+    <div class="post-layout">
+      {{- if $hasToc }}{{ partial "toc.html" . }}{{ end }}
+      <div class="post__content md-content">
+        {{- if .Params.disableAnchoredHeadings -}}
+          {{ .Content }}
+        {{- else -}}
+          {{ partial "anchored_headings.html" .Content }}
+        {{- end -}}
+      </div>
     </div>
 
     <footer class="post__footer">
