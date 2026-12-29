@@ -15,18 +15,14 @@
 {{- $dest := .Destination -}}
 {{- $alt := .PlainText | default "" -}}
 {{- $title := .Title -}}
-{{- $page := .Page -}}
-
-{{- /* Пытаемся найти Resource страницы по имени файла */ -}}
+{{- $url := urls.Parse $dest -}}
 {{- $res := "" -}}
-{{- with $page -}}
-  {{- $res = .Resources.GetMatch (printf "**/%s" (path.Base $dest)) -}}
-  {{- if not $res -}}
-    {{- $res = .Resources.GetMatch $dest -}}
-  {{- end -}}
+{{- if and (not $url.IsAbs) (not $url.Host) $url.Path (not (hasPrefix $url.Path "/")) -}}
+  {{- $res = .Page.Resources.Get (path.Clean $url.Path) -}}
 {{- end -}}
 
 {{- if $res -}}
+  {{- $suffix := replaceRE `^[^?#]*` "" $dest -}}
   {{- /* Width/Height доступны только у растровых ресурсов. У SVG их нет —
          обращение к $res.Width на image/svg+xml падает с ошибкой. Поэтому
          считаем размеры только для форматов с intrinsic dimensions. */ -}}
@@ -53,11 +49,11 @@
     <figure class="post-figure">
       <picture>
         {{- with $avif }}
-        <source srcset="{{ .RelPermalink }}" type="image/avif">
+        <source srcset="{{ .RelPermalink }}{{ $suffix }}" type="image/avif">
         {{- end }}
-        <source srcset="{{ $webp.RelPermalink }}" type="image/webp">
+        <source srcset="{{ $webp.RelPermalink }}{{ $suffix }}" type="image/webp">
         <img loading="lazy" decoding="async"
-             src="{{ $orig.RelPermalink }}"
+             src="{{ $orig.RelPermalink }}{{ $suffix }}"
              alt="{{ $alt }}"
              width="{{ $orig.Width }}" height="{{ $orig.Height }}"
              {{- with $title }} title="{{ . }}"{{ end }}>
@@ -68,7 +64,7 @@
     {{- /* SVG/GIF — без resize */ -}}
     <figure class="post-figure">
       <img loading="lazy" decoding="async"
-           src="{{ $res.RelPermalink }}"
+           src="{{ $res.RelPermalink }}{{ $suffix }}"
            alt="{{ $alt }}"
            {{- with $w }} width="{{ . }}"{{ end }}
            {{- with $h }} height="{{ . }}"{{ end }}
@@ -81,7 +77,7 @@
          cache-bust по mtime (тот же helper, что и для обложек), чтобы
          Telegram IV image-proxy не залипал на старой версии файла. */ -}}
   {{- $src := $dest -}}
-  {{- if not (hasPrefix $dest "http") -}}
+  {{- if not (or $url.IsAbs $url.Host $url.RawQuery $url.Fragment) -}}
     {{- $src = printf "%s%s" $dest (partial "static_cache_bust.html" $dest) -}}
   {{- end -}}
   <figure class="post-figure">
