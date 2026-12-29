@@ -5,32 +5,26 @@
 (function () {
   var doneLabel = (document.documentElement.dataset.copyCodeDone) || 'Скопировано';
 
-  function getCode(button) {
-    var wrap = button.closest('.codeblock');
-    if (!wrap) return null;
-    var code = wrap.querySelector('pre code') || wrap.querySelector('pre');
-    return code ? code.innerText : null;
-  }
-
-  function legacyCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (_) {}
-    document.body.removeChild(ta);
-  }
-
-  function writeText(text, done) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () {
-        legacyCopy(text);
-        done();
-      });
-    } else {
-      legacyCopy(text);
-      done();
+  async function writeText(text, done) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      var focus = document.activeElement;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      document.body.appendChild(ta);
+      try {
+        ta.select();
+        if (!document.execCommand('copy')) return;
+      } catch (_) {
+        return;
+      } finally {
+        ta.remove();
+        if (focus) focus.focus({ preventScroll: true });
+      }
     }
+    done();
   }
 
   function flashCode(button) {
@@ -51,9 +45,7 @@
     /* Code-copy внутри codeblock */
     var codeBtn = e.target.closest && e.target.closest('[data-copy]');
     if (codeBtn) {
-      var text = getCode(codeBtn);
-      if (text == null) return;
-      writeText(text, function () { flashCode(codeBtn); });
+      writeText(codeBtn.dataset.copy, function () { flashCode(codeBtn); });
       return;
     }
 

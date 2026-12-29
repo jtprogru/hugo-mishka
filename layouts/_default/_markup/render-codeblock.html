@@ -16,7 +16,8 @@
   <span class="codeblock__lang" aria-hidden="true">{{ . }}</span>
   {{- end -}}
   {{- if $showCopy -}}
-  <button class="codeblock__copy" type="button" data-copy aria-label="{{ i18n "copy_code" | default "Copy" }}" title="{{ i18n "copy_code" | default "Copy" }}">
+  {{- /* Hugo удаляет конечные переводы строк из .Inner. Возвращаем один перед закрывающей оградой. */ -}}
+  <button class="codeblock__copy" type="button" data-copy="{{ with .Inner }}{{ printf "%s\n" . }}{{ end }}" aria-label="{{ i18n "copy_code" | default "Copy" }}" title="{{ i18n "copy_code" | default "Copy" }}">
     {{- partial "svg.html" (dict "name" "copy" "size" 16) -}}
   </button>
   {{- end -}}
