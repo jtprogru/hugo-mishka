@@ -2,7 +2,7 @@
 
 Самостоятельная Hugo-тема для [jtprog.ru](https://jtprog.ru) — без зависимостей от других тем, с акцентом на читаемость длинных технических постов, mobile-first вёрстку и оригинальный дизайн.
 
-> **Статус:** [v0.1.0](./CHANGELOG.md). До версии 1.0 параметры темы и набор шорткодов могут меняться без предварительного уведомления.
+> README описывает ветку `main`. Изменения после последнего тега — в [CHANGELOG.md](./CHANGELOG.md). До версии 1.0 параметры темы и шорткоды могут меняться.
 
 ## Особенности
 
@@ -25,7 +25,8 @@
 
 ## Требования
 
-- Hugo `>= 0.146.0`. Для версий до `0.170.0` нужна редакция Extended, начиная с `0.170.0` — стандартная.
+- Hugo **0.170.0 или новее**. Достаточно стандартной сборки. Версию можно проверить командой `hugo version`.
+- Для Hugo Modules дополнительно нужны Git и Go (в [go.mod](./go.mod) указана версия 1.26.3). Для установки через Git-подмодуль Go не нужен. Сборка сайта не требует Node.js.
 
 ## Локальная разработка темы
 
@@ -63,23 +64,37 @@ Mermaid, MathJax и KaTeX в тестах загружаются из локал
 
 ## Установка
 
-Mishka работает и как git-submodule, и как Hugo Module — выбирайте удобный путь.
-
-### Hugo Modules (рекомендуется)
-
-В корне сайта инициализируйте модули, если ещё не:
+Для нового сайта выполни:
 
 ```bash
-hugo mod init github.com/<you>/<your-site>
+hugo new site blog --format yaml
+cd blog
+git init
 ```
 
-Подключите тему:
+Замени содержимое `hugo.yaml` на минимальную конфигурацию. Если сайт уже есть, перейди в его корень и проверь эти параметры, не заменяя свой конфиг:
+
+```yaml
+baseURL: https://example.org/blog/
+title: Мой блог
+defaultContentLanguage: ru
+params:
+  mainSections: [posts]
+```
+
+Укажи свой `baseURL` с завершающим `/`. Выбери **один** способ подключения ниже. Ключи `module` и `theme` указываются на верхнем уровне `hugo.yaml`, не внутри `params`.
+
+### Hugo Modules
+
+Если у сайта ещё нет `go.mod`, выполни `hugo mod init example.org/blog`, подставив путь своего модуля. Затем установи тему:
 
 ```bash
-hugo mod get github.com/jtprogru/hugo-mishka@latest
+hugo mod get github.com/jtprogru/hugo-mishka@main
 ```
 
-В `hugo.yaml`:
+`@main` берёт текущую ветку, а `@latest` может вернуть более старый релиз. Для воспроизводимой сборки сохрани `go.mod` и `go.sum` в Git. Чтобы обновить тему, повтори `hugo mod get` и выполни `hugo mod tidy`.
+
+Добавь в `hugo.yaml`:
 
 ```yaml
 module:
@@ -87,14 +102,7 @@ module:
     - path: github.com/jtprogru/hugo-mishka
 ```
 
-Обновление:
-
-```bash
-hugo mod get -u github.com/jtprogru/hugo-mishka
-hugo mod tidy
-```
-
-### Git submodule
+### Git-подмодуль
 
 ```bash
 git submodule add https://github.com/jtprogru/hugo-mishka themes/mishka
@@ -106,15 +114,26 @@ git submodule add https://github.com/jtprogru/hugo-mishka themes/mishka
 theme: mishka
 ```
 
-Обновление:
+После клонирования сайта выполни `git submodule update --init themes/mishka`. Для перехода на новую ревизию — `git submodule update --remote themes/mishka`. Сохрани в Git `.gitmodules` и ссылку на ревизию подмодуля.
 
-```bash
-git submodule update --remote themes/mishka
+### Первая запись
+
+Создай `content/posts/hello.md`:
+
+```markdown
+---
+title: Первая запись
+date: 2026-01-01
+---
+
+Привет!
 ```
+
+Выполни `hugo --minify --panicOnWarning`. Проверь `public/index.html`, `public/posts/hello/index.html` и `public/index.xml`. Для просмотра запусти `hugo server` и открой адрес, который он напечатает.
 
 ## Конфигурация
 
-Минимальный набор `params` в `hugo.yaml`:
+Все настройки ниже необязательны. Добавляй их в существующий блок `params` в `hugo.yaml`. Файлы логотипа, аватара и иконок в примере нужно положить в `static/` своего сайта или удалить соответствующие настройки. Рабочий пример — [exampleSite/hugo.yaml](./exampleSite/hugo.yaml); его `themesDir` рассчитан на разработку в этом репозитории.
 
 ```yaml
 params:

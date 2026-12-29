@@ -115,6 +115,23 @@ async function open(t, url, options = {}) {
   return page;
 }
 
+test('MSH-19: минимальный сайт из README без настроек и данных exampleSite', () => {
+  const readme = fs.readFileSync(path.join(theme, 'README.md'), 'utf8');
+  const config = readme.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
+  const post = readme.match(/`content\/posts\/hello\.md`:\n\n```markdown\n([\s\S]*?)```/)[1];
+  put('minimal/hugo.yaml', config + 'theme: mishka\n');
+  put('minimal/content/posts/hello.md', post);
+  fs.mkdirSync(path.join(site, 'minimal/themes'));
+  fs.symlinkSync(theme, path.join(site, 'minimal/themes/mishka'), 'dir');
+  execFileSync(process.env.HUGO || 'hugo', ['--source', path.join(site, 'minimal'), '--minify', '--panicOnWarning']);
+  const read = file => fs.readFileSync(path.join(site, 'minimal/public', file), 'utf8');
+  const home = read('index.html');
+  assert.doesNotMatch(home, /<(?:nav|details)\b/);
+  assert.match(home, /href=["']?\/blog\/posts\/hello\//);
+  assert.match(read('posts/hello/index.html'), /Привет!/);
+  assert.match(read('index.xml'), /<item>[\s\S]*https:\/\/example.org\/blog\/posts\/hello\//);
+});
+
 test('MSH-08: скрытая первая запись не ломает обычный и минифицированный JSON', () => {
   for (const dir of ['', 'blog']) {
     const posts = JSON.parse(fs.readFileSync(path.join(root, dir, 'index.json')));

@@ -1,5 +1,5 @@
-{{- if lt hugo.Version "0.146.0" -}}
-{{ errorf "Hugo >= 0.146.0 required for theme mishka" }}
+{{- if lt hugo.Version "0.170.0" -}}
+{{ errorf "Mishka requires Hugo >= 0.170.0 (found %s)" hugo.Version }}
 {{- end -}}
 <!DOCTYPE html>
 <html lang="{{ site.Language.Lang }}" dir="{{ site.Language.Direction | default "ltr" }}" data-copy-link-done="{{ i18n "share_copy_done" }}" data-copy-code-done="{{ i18n "copy_code_done" }}">
