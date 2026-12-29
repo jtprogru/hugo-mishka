@@ -1,7 +1,7 @@
 {{- /* Breadcrumbs: главная → секция → пост. На главной не показываем. */ -}}
 {{- if and (not .IsHome) site.Params.ShowBreadCrumbs }}
 {{- $home := site.Home -}}
-<nav class="breadcrumbs" aria-label="Хлебные крошки">
+<nav class="breadcrumbs" aria-label="{{ i18n "breadcrumbs" }}">
   <ol class="breadcrumbs__list">
     <li><a href="{{ $home.RelPermalink }}">{{ i18n "home" | default "Главная" }}</a></li>
     {{- $ancestors := .Ancestors.Reverse -}}

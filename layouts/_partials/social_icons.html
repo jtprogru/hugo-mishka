@@ -1,6 +1,6 @@
 {{- /* Соцссылки из site.Params.socialIcons. Каждая иконка — через svg.html. */ -}}
 {{- with site.Params.socialIcons }}
-<ul class="social-icons" aria-label="Социальные сети">
+<ul class="social-icons" aria-label="{{ i18n "social_links" }}">
   {{- range . }}
   {{- $external := not (strings.HasPrefix .url "/") -}}
   <li>

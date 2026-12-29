@@ -507,8 +507,23 @@ test('MSH-12: текущее меню, пагинация и фильтр про
   assert.equal(await page.locator('.header__nav, .header__menu').count(), 0);
 });
 
+test('MSH-15: русские формы счётчиков и локализованные даты', async t => {
+  const counts = [1, 2, 5, 11, 21];
+  for (let i = 1; i <= 21; i++) {
+    const tags = counts.filter(n => n >= i).map(n => `n-${n}`);
+    put(`local/posts/post-${i}.md`, `---\ntitle: Пост ${i}\ndate: 2026-05-23\ntags: [${tags}]\n---\nПример`);
+  }
+  build('/local/', {}, '--contentDir', 'local');
+  const page = await open(t, '/local/posts/');
+  assert.match(await page.locator('.post-card time').first().textContent(), /23 мая 2026/);
+  for (const [i, label] of ['1 пост', '2 поста', '5 постов', '11 постов', '21 пост'].entries()) {
+    await page.goto(`/local/tags/n-${counts[i]}/`);
+    assert.equal(await page.locator('.page-header__meta').textContent(), label);
+  }
+});
+
 test('MSH-01: RU и EN с обратными ссылками на перевод', async t => {
-  put('content/posts/hello-world.en.md', '---\ntitle: Hello\n---\nHello');
+  put('content/posts/hello-world.en.md', '---\ntitle: Hello\ndate: 2026-05-23\nlastmod: 2026-05-24\n---\nHello');
   put('content/search.en.md', '---\ntitle: Search\nlayout: search\n---');
   build('/multi/', { HUGO_LANGUAGES_EN_LABEL: 'English' }, '--minify');
   const page = await open(t, '/multi/posts/hello-world/');
@@ -518,6 +533,14 @@ test('MSH-01: RU и EN с обратными ссылками на перево�
     await link.click();
     assert.equal(await page.locator('html').getAttribute('lang'), lang);
   }
+  await page.goto('/multi/en/');
+  assert.equal(await page.locator('.latest-posts h2').textContent(), 'Latest posts');
+  assert.match(await page.locator('.lp-card__date').textContent(), /23 May 2026 · 1 min/);
+  await page.goto('/multi/en/posts/hello-world/');
+  assert.equal(await page.locator('.skip-link').textContent(), 'Skip to content');
+  assert.equal(await page.locator('.breadcrumbs').getAttribute('aria-label'), 'Breadcrumbs');
+  assert.match(await page.locator('.post__updated').textContent(), /Updated 24 May 2026/);
+  assert.match(await page.locator('.post__reading-time').textContent(), /1 min read/);
   await page.goto('/multi/en/search/?q=Hello');
   assert.equal(await page.locator('.search-result__link').getAttribute('href'), '/multi/en/posts/hello-world/');
 });

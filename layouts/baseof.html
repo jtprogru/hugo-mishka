@@ -7,7 +7,7 @@
   {{- partial "head.html" . }}
 </head>
 <body class="site">
-  <a class="skip-link" href="#content">К содержимому</a>
+  <a class="skip-link" href="#content">{{ i18n "to_content" }}</a>
   {{- partial "header.html" . }}
   <main id="content" class="main">
     {{- block "main" . }}{{ end }}

@@ -1,10 +1,7 @@
 {{- /* Term page: посты с этим тегом/категорией.
        Используем тот же шаблон, что и для list (post-card grid + пагинация). */ -}}
 {{- define "main" -}}
-{{- $kicker := "" -}}
-{{- if eq .Data.Singular "tag" }}{{ $kicker = "Тег" }}
-{{- else if eq .Data.Singular "category" }}{{ $kicker = "Категория" }}
-{{- else }}{{ $kicker = .Data.Singular | humanize }}{{ end -}}
+{{- $kicker := i18n .Data.Singular | default (humanize .Data.Singular) -}}
 {{- $n := len .Pages -}}
 <div class="container list">
   {{- partial "breadcrumbs.html" . }}
@@ -12,7 +9,7 @@
   {{- partial "page_header.html" (dict
       "context" .
       "kicker"  $kicker
-      "meta"    (printf "%d %s" $n (cond (eq $n 1) "пост" "постов"))
+      "meta"    (i18n "posts_total" (dict "Count" $n))
   ) }}
 
   {{- $paginator := .Paginate .Pages -}}
@@ -22,12 +19,6 @@
     {{- end }}
   </div>
 
-  {{- if gt $paginator.TotalPages 1 }}
-  <nav class="pagination" aria-label="Пагинация">
-    {{- if $paginator.HasPrev }}<a class="pagination__prev" href="{{ $paginator.Prev.URL }}" rel="prev">← Назад</a>{{ end }}
-    <span class="pagination__pos" aria-current="page">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
-    {{- if $paginator.HasNext }}<a class="pagination__next" href="{{ $paginator.Next.URL }}" rel="next">Вперёд →</a>{{ end }}
-  </nav>
-  {{- end }}
+  {{- partial "pagination.html" $paginator }}
 </div>
 {{- end -}}

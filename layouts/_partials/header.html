@@ -35,7 +35,7 @@
     </a>
 
     {{- if site.Menus.main }}
-    <nav class="header__nav" aria-label="Главная навигация">
+    <nav class="header__nav" aria-label="{{ i18n "main_nav" }}">
       {{- range site.Menus.main }}
       <a href="{{ .URL | relURL }}"{{ if $.IsMenuCurrent "main" . }} class="is-active" aria-current="page"{{ end }}>{{ .Name }}</a>
       {{- end }}
@@ -46,10 +46,10 @@
       {{- partial "header_theme_toggle.html" . }}
 
       {{- if site.Menus.main }}
-      <details class="header__menu" aria-label="Меню">
-      <summary aria-label="Открыть меню">
-        {{- partial "svg.html" (dict "name" "menu" "size" 24 "label" "Меню") }}
-      </summary>
+      <details class="header__menu">
+        <summary aria-label="{{ i18n "menu" }}">
+          {{- partial "svg.html" (dict "name" "menu" "size" 24) }}
+        </summary>
         <div class="header__menu-panel">
           {{- range site.Menus.main }}
           <a href="{{ .URL | relURL }}"{{ if $.IsMenuCurrent "main" . }} class="is-active" aria-current="page"{{ end }}>{{ .Name }}</a>

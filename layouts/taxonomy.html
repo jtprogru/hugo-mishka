@@ -1,14 +1,13 @@
 {{- define "main" -}}
 {{- $count := len .Pages -}}
-{{- $unit := .Data.Plural -}}
-{{- if eq .Data.Plural "tags" }}{{ $unit = "тегов" }}{{ else if eq .Data.Plural "categories" }}{{ $unit = "категорий" }}{{ end -}}
+{{- $total := i18n (printf "%s_total" .Data.Plural) (dict "Count" $count) -}}
 <div class="container taxonomy">
   {{- partial "breadcrumbs.html" . }}
 
   {{- partial "page_header.html" (dict
       "context" .
       "title"   (i18n .Data.Plural | default .Title)
-      "meta"    (printf "%d %s" $count $unit)
+      "meta"    ($total | default (printf "%d %s" $count .Data.Plural))
   ) }}
 
   {{- /* Сортируем термы по количеству постов (от популярного к нечастому). */ -}}

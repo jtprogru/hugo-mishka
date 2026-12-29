@@ -23,7 +23,7 @@
 {{- $latest := first $count $combined -}}
 {{- with $latest }}
 <section class="latest-posts">
-  <h2 class="section-title">Свежие посты</h2>
+  <h2 class="section-title">{{ i18n "latest_posts" }}</h2>
   <div class="latest-posts__grid">
     {{- range . }}
     {{- $cover := partialCached "cover.html" . .RelPermalink -}}
@@ -42,8 +42,8 @@
         <h3 class="lp-card__title">{{ .Title }}</h3>
         <div class="lp-card__date">
           {{- if .Params.pinned }}<span class="badge badge--pinned" title="{{ i18n "pinned" | default "Закреплено" }}">★</span> {{ end -}}
-          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
-          {{- if site.Params.ShowReadingTime }} · {{ .ReadingTime }} мин{{ end }}
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ time.Format $dateFmt .Date }}</time>
+          {{- if site.Params.ShowReadingTime }} · {{ i18n "read_time" (dict "Count" .ReadingTime) }}{{ end }}
         </div>
       </div>
       <a class="lp-card__link"

@@ -1,12 +1,12 @@
 {{- /* Мета поста: дата, время чтения, автор. */ -}}
 {{- $dateFmt := site.Params.dateFormat | default "2 January 2006" -}}
 <div class="post__meta">
-  <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+  <time datetime="{{ .Date.Format "2006-01-02" }}">{{ time.Format $dateFmt .Date }}</time>
   {{- if and (not .Lastmod.IsZero) (gt .Lastmod.Unix .Date.Unix) }}
-  · <span class="post__updated" title="Обновлено">обн. {{ .Lastmod.Format $dateFmt }}</span>
+  · <span class="post__updated">{{ i18n "updated" }} {{ time.Format $dateFmt .Lastmod }}</span>
   {{- end }}
   {{- if site.Params.ShowReadingTime }}
-  · <span class="post__reading-time">{{ .ReadingTime }} мин чтения</span>
+  · <span class="post__reading-time">{{ i18n "reading_time" (dict "Count" .ReadingTime) }}</span>
   {{- end }}
   {{- with (.Params.author | default site.Params.author) }}
   · <span class="post__author">{{ . }}</span>

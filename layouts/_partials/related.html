@@ -24,7 +24,7 @@
       <a class="related__link" href="{{ .RelPermalink }}">
         <span class="related__title">{{ .Title }}</span>
         <span class="related__meta">
-          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ time.Format $dateFmt .Date }}</time>
           {{- with .GetTerms "categories" }}
             {{- range first 1 . }} · <span class="related__cat">{{ .LinkTitle }}</span>{{ end -}}
           {{- end }}

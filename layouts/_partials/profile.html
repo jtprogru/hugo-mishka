@@ -17,7 +17,7 @@
   {{- end }}
   {{- partial "social_icons.html" . }}
   {{- with .buttons }}
-  <nav class="profile__buttons" aria-label="Быстрая навигация">
+  <nav class="profile__buttons" aria-label="{{ i18n "quick_nav" }}">
     {{- range . }}
     <a href="{{ partial "site_url.html" .url }}">{{ .name }}</a>
     {{- end }}

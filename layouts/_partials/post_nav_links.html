@@ -4,11 +4,11 @@
 {{- $prev := $pages.Prev . -}}
 {{- $next := $pages.Next . -}}
 {{- if or $prev $next }}
-<nav class="post-nav" aria-label="Соседние посты">
+<nav class="post-nav" aria-label="{{ i18n "post_nav" }}">
   <div class="post-nav__prev">
     {{- with $prev }}
     <a href="{{ .RelPermalink }}" rel="prev">
-      <span class="post-nav__label">← Предыдущий</span>
+      <span class="post-nav__label">← {{ i18n "post_previous" }}</span>
       <span class="post-nav__title">{{ .Title }}</span>
     </a>
     {{- end }}
@@ -16,7 +16,7 @@
   <div class="post-nav__next">
     {{- with $next }}
     <a href="{{ .RelPermalink }}" rel="next">
-      <span class="post-nav__label">Следующий →</span>
+      <span class="post-nav__label">{{ i18n "post_next" }} →</span>
       <span class="post-nav__title">{{ .Title }}</span>
     </a>
     {{- end }}

@@ -25,8 +25,8 @@
         <a href="{{ .RelPermalink }}">{{ .Title }}</a>
       </h2>
       <div class="post-card__meta">
-        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFmt }}</time>
-        {{- if site.Params.ShowReadingTime }} · {{ .ReadingTime }} мин{{ end }}
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ time.Format $dateFmt .Date }}</time>
+        {{- if site.Params.ShowReadingTime }} · {{ i18n "read_time" (dict "Count" .ReadingTime) }}{{ end }}
       </div>
     </header>
     {{- with .Description | default .Summary }}
