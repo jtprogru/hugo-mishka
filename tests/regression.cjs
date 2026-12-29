@@ -217,6 +217,40 @@ test('MSH-08: один запрос, очистка во время загруз
   assert.equal(requests, 1);
 });
 
+test('MSH-07: стабильность разметки при задержке CSS и без JavaScript', async t => {
+  const viewport = { width: 1440, height: 850 };
+  const shifts = [];
+  for (const delay of [0, 700]) {
+    for (const url of ['/', '/posts/typography/', '/covers/posts/bundle/']) {
+      const page = await open(t, '/start.html', { viewport });
+      await page.addInitScript(() => {
+        window.metrics = { cls: 0 };
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            if (entry.entryType === 'layout-shift' && !entry.hadRecentInput) window.metrics.cls += entry.value;
+            if (entry.entryType === 'largest-contentful-paint') window.metrics.lcp = Math.round(entry.startTime);
+            if (entry.name === 'first-contentful-paint') window.metrics.fcp = Math.round(entry.startTime);
+          }
+        }).observe({ entryTypes: ['layout-shift', 'largest-contentful-paint', 'paint'] });
+      });
+      if (delay) await page.route('**/css/*.css', async route => {
+        await new Promise(resolve => setTimeout(resolve, delay));
+        await route.continue();
+      });
+      await page.goto(url);
+      await page.waitForFunction(() => document.querySelector('link[rel=stylesheet]')?.sheet && window.metrics.lcp);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(250); // дождаться доставки последних записей PerformanceObserver
+      const metrics = await page.evaluate(() => window.metrics);
+      t.diagnostic(`${url} CSS +${delay} ms: ${JSON.stringify(metrics)}`);
+      shifts.push(metrics.cls);
+    }
+  }
+  assert.ok(Math.max(...shifts) <= 0.1);
+  const page = await open(t, '/posts/typography/', { viewport, javaScriptEnabled: false });
+  assert.equal((await page.locator('.post__content').boundingBox()).width, 720);
+});
+
 test('MSH-17: видимость и источники обложек на главной, в списке и статье', async t => {
   const page = await open(t, '/covers/');
   for (const [url, type] of [['/covers/', 'lp-card'], ['/covers/posts/', 'post-card']]) {
