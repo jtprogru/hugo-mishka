@@ -4,8 +4,12 @@
 
 ## [main]
 
+## [0.1.1] — 2026-12-29
+
 ### Changed
 
+- Обновлены KaTeX до 0.19.4, Mermaid до 13.0.0 и Fuse.js до 7.5.0. Для MathJax закреплена версия 4.1.3. Если сайт задаёт `params.katexVersion`, обнови его или убери, чтобы использовать версию темы. Готовые SVG обновляются отдельно на стороне сайта.
+- Тесты используют Playwright 1.66.1, в CI — Node.js 26. Для обычной сборки сайта npm по-прежнему не нужен.
 - **Для сборки нужен Hugo 0.170.0 или новее.** Ранее указанный минимум 0.146.0 не поддерживает все API темы. Подойдёт стандартная сборка Hugo.
 - **Формулы:** замени строчные `$…$` на `\(…\)` и включи Goldmark `passthrough` по [примеру в документации](./docs/posts.md#код-формулы-и-схемы). Одиночные доллары больше не превращают цены в формулы.
 - **Комментарии:** если сайт переопределяет `layouts/_partials/comments.html`, включи `params.ShowComments: true` или `comments: true` во фронтматтере. Без явного включения тема больше не вызывает этот хук.
@@ -141,5 +145,6 @@
 - Hugo Extended `>= 0.146.0` (используется новый layout v0.146+ с `_partials`/`_shortcodes`/`_markup`).
 - Без сборщиков (нет `node_modules`), только Hugo Pipes (`resources.Match`/`Concat`/`Minify`/`Fingerprint`).
 
-[main]: https://github.com/jtprogru/hugo-mishka/compare/v0.1.0...main
+[main]: https://github.com/jtprogru/hugo-mishka/compare/v0.1.1...main
+[0.1.1]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.1.0
