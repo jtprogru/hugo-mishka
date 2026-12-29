@@ -58,7 +58,7 @@
   box-shadow: var(--shadow-lg);
   font-size: var(--fs-sm);
   font-style: normal;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   line-height: 1.5;
   text-align: left;
   cursor: auto;

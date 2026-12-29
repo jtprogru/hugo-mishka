@@ -15,7 +15,7 @@
 }
 
 .translation-list__heading {
-  font-weight: 500;
+  font-weight: var(--fw-bold);
 }
 
 .translation-list__items {

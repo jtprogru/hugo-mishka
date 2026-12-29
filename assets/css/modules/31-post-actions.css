@@ -16,7 +16,7 @@
   line-height: var(--lh-tight);
   margin: 0 0 var(--gap-sm);
   color: var(--fg-muted);
-  font-weight: 500;
+  font-weight: var(--fw-bold);
 }
 
 .post-actions__list {
@@ -36,8 +36,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
