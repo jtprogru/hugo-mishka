@@ -73,6 +73,7 @@
   text-decoration: none;
 }
 .search-result__link:hover { text-decoration: none; }
+.search-result__link:focus-visible { outline-offset: -3px; }
 
 .search-result__title {
   margin: 0;
