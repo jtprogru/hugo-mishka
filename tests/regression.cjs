@@ -1,0 +1,345 @@
+// Проверяем результат сборки текущей темы, не меняя exampleSite.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const { createServer } = require('node:http');
+const { chromium } = require('playwright');
+
+const theme = path.resolve(__dirname, '..');
+const site = fs.mkdtempSync(path.join(tmpdir(), 'mishka-'));
+const root = path.join(site, 'public');
+const code = 'package main\n\n\t// <x> "&" `value`  \n';
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle r="5"/></svg>';
+const diagrams = ['graph LR; A-->B', 'graph LR; B-->C', 'graph LR; C-->D'];
+let browser, origin;
+
+function put(file, content) {
+  const dest = path.join(site, file);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, content);
+}
+
+function build(prefix, env, ...args) {
+  execFileSync(process.env.HUGO || 'hugo', ['--source', site, '--themesDir', path.dirname(theme),
+    '--theme', path.basename(theme), '--baseURL', origin + prefix, '--destination', path.join(root, prefix),
+    '--panicOnWarning', '--printPathWarnings', ...args], { env: { ...process.env, ...env } });
+}
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url, origin);
+  const file = path.join(root, url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
+  if (!file.startsWith(root + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+    res.writeHead(404).end();
+    return;
+  }
+  const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml' };
+  res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
+  fs.createReadStream(file).pipe(res);
+});
+
+before(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  for (const file of ['content', 'data', 'static', 'hugo.yaml']) {
+    fs.cpSync(path.join(theme, 'exampleSite', file), path.join(site, file), { recursive: true });
+  }
+  put('content/posts/probe/index.md', ['---', 'title: Probe', 'date: 2026-07-01', 'searchHidden: true', '---',
+    ...['', 'inline', 'table'].map(mode => `\n\`\`\`go${mode ? ` {linenos=${mode},hl_lines=[1]}` : ''}\n${code}\`\`\``),
+    '\n![first](a/i.svg) ![second](b/i.svg) ![remote](https://example.net/i.svg) ![root](/i.svg) ![part](b/i.svg?v=2#part)',
+    ...diagrams.map(src => `\n\`\`\`mermaid\n${src}\n\`\`\``)].join('\n'));
+  put('content/posts/hidden.md', '---\ntitle: Hidden\ndate: 2026-05-21\nsearchHidden: true\n---');
+  for (const dir of ['a', 'b']) put(`content/posts/probe/${dir}/i.svg`, svg);
+  for (const src of diagrams.slice(0, 2)) {
+    const hash = createHash('sha256').update(src).digest('hex');
+    put(`assets/mermaid/${hash}.svg`, svg);
+    if (src === diagrams[1]) put(`assets/mermaid/${hash}.dark.svg`, svg);
+  }
+  fs.appendFileSync(path.join(site, 'content/posts/diagrams-and-math.md'), '\nЦена: $10 или $20.\n');
+  put('static/start.html', '<!doctype html><title>Start</title>');
+  const headings = Array.from({ length: 36 }, (_, i) => `## Раздел ${i + 1}\n\nТекст.\n`).join('\n');
+  put('content/posts/long.md', `---\ntitle: Long\ntocOpen: true\ncover:\n  image: /images/avatar.svg\n---\n${headings}`);
+  put('content/posts/short.md', '---\ntitle: Short\ntoc: true\n---\n## Единственный заголовок');
+  put('content/posts/off.md', `---\ntitle: Off\ndisableToc: true\ntoc: true\ndisableAnchoredHeadings: true\n---\n${headings}`);
+  build('/', { HUGO_PAGINATION_PAGERSIZE: '2' });
+  put('identity.yaml', fs.readFileSync(path.join(site, 'hugo.yaml'), 'utf8') + `
+  label:
+    icon: /images/avatar.svg
+    iconDark: /images/avatar.svg
+    iconWidth: 48
+    iconHeight: 28
+`);
+  build('/blog/', { HUGO_PARAMS_MATHRENDERER: 'katex', HUGO_PARAMS_PROFILEMODE_IMAGEWIDTH: '150',
+    HUGO_PARAMS_PROFILEMODE_IMAGEHEIGHT: '150' }, '--config', 'identity.yaml', '--minify');
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  server.close();
+  fs.rmSync(site, { recursive: true, force: true });
+});
+
+async function open(t, url, options = {}) {
+  const page = await browser.newPage({ baseURL: origin, serviceWorkers: 'block', colorScheme: 'light', ...options });
+  t.after(() => page.context().close());
+  page.setDefaultTimeout(5000);
+  // CDN заменяем локальными дистрибутивами, включая ESM-чанки Mermaid.
+  await page.route('**/*', route => {
+    const u = new URL(route.request().url());
+    if (u.origin === origin) return route.continue();
+    const match = u.pathname.match(/^\/npm\/(mermaid|katex|mathjax)@[^/]+\/(?:dist\/)?(.+)$/);
+    if (!match || u.hostname !== 'cdn.jsdelivr.net') return route.abort();
+    const dir = path.dirname(require.resolve(match[1]));
+    return route.fulfill({ path: path.join(dir, match[2]), headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  await page.goto(url);
+  return page;
+}
+
+test('MSH-08: скрытая первая запись не ломает обычный и минифицированный JSON', () => {
+  for (const dir of ['', 'blog']) {
+    const posts = JSON.parse(fs.readFileSync(path.join(root, dir, 'index.json')));
+    assert.ok(posts.length && !posts.some(p => ['Probe', 'Hidden'].includes(p.title)));
+  }
+});
+
+test('MSH-08: пустая коллекция и все записи скрыты', () => {
+  put('empty/posts/hidden.en.md', '---\ntitle: Hidden\nsearchHidden: true\n---');
+  for (const mode of ['plain', 'min']) {
+    build(`/${mode}/`, { HUGO_LANGUAGES_EN_LABEL: 'English' }, '--contentDir', 'empty', ...(mode === 'min' ? ['--minify'] : []));
+    for (const dir of ['', 'en']) {
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, mode, dir, 'index.json'))), []);
+    }
+  }
+});
+
+test('MSH-03: точный буфер во всех режимах Chroma и отказ обоих API', async t => {
+  const page = await open(t, '/blog/posts/probe/');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const buttons = page.locator('[data-copy]');
+  assert.equal(await buttons.count(), 3);
+  for (const button of await buttons.all()) {
+    await page.evaluate(() => navigator.clipboard.writeText('reset'));
+    await button.click();
+    await page.waitForFunction(el => el.classList.contains('is-done'), await button.elementHandle());
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
+  }
+  await page.reload();
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+    document.execCommand = () => false;
+  });
+  await buttons.first().click();
+  await page.locator('[data-copy-link]').click();
+  assert.equal(await page.locator('.is-done').count(), 0);
+});
+
+test('MSH-10: точные пути в bundle, внешние и абсолютные URL', async t => {
+  const page = await open(t, '/posts/probe/');
+  assert.deepEqual(await page.locator('.post-figure img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src'))),
+    ['/posts/probe/a/i.svg', '/posts/probe/b/i.svg', 'https://example.net/i.svg', '/i.svg', '/posts/probe/b/i.svg?v=2#part']);
+  await page.goto('/posts/avif-demo/');
+  await page.locator('.post-figure picture source[type="image/webp"] + img[width][height]').waitFor({ state: 'attached' });
+});
+
+for (const [prefix, math] of [['/', 'mjx-container'], ['/blog/', '.katex']]) {
+  test(`MSH-11: матрица, inline и цены (${math})`, async t => {
+    const page = await open(t, prefix + 'posts/diagrams-and-math/');
+    const html = fs.readFileSync(path.join(root, prefix, 'posts/diagrams-and-math/index.html'), 'utf8');
+    const tex = html.replaceAll('&amp;', '&');
+    assert.ok(tex.includes('a & b \\\\') && tex.includes('d & -b \\\\'));
+    assert.equal(await page.locator('h1').count(), 1);
+    await page.locator('.math-inline ' + math).waitFor();
+    await page.locator('.math-block ' + math).nth(1).waitFor();
+    assert.equal(await page.locator('.katex-error, mjx-merror').count(), 0);
+    assert.match(await page.locator('.post__content').textContent(), /Цена: \$10 или \$20/);
+    await page.setViewportSize({ width: 320, height: 640 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  });
+}
+
+test('MSH-04: две динамические схемы, затем смешанные SVG и Mermaid', async t => {
+  const page = await open(t, '/blog/posts/diagrams-and-math/');
+  for (const [url, count] of [['diagrams-and-math', 2], ['probe', 1]]) {
+    if (url === 'probe') await page.goto('/blog/posts/probe/');
+    const blocks = page.locator('pre.mermaid');
+    await blocks.locator('svg').nth(count - 1).waitFor();
+    const sources = await blocks.evaluateAll(nodes => nodes.map(n => n.dataset.src));
+    assert.ok(sources.every(Boolean));
+    for (let i = 0; i < 6; i++) {
+      await page.locator('[data-theme-toggle]').click();
+      await blocks.locator('svg').nth(count - 1).waitFor();
+      assert.deepEqual(await blocks.evaluateAll(nodes => nodes.map(n => n.dataset.src)), sources);
+      assert.equal(await page.locator('.mermaid .error-icon, .mermaid .error-text').count(), 0);
+      if (url === 'probe') assert.equal(await page.locator('figure.mermaid svg:visible').count(), 2);
+    }
+  }
+});
+
+test('MSH-08: один запрос, очистка во время загрузки, повторный поиск', async t => {
+  const page = await open(t, '/start.html');
+  let requests = 0, release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route('**/index.json', async route => { requests++; await pending; await route.continue(); });
+  await page.goto('/blog/search/?q=Mishka');
+  const input = page.locator('#search-input');
+  await input.fill('Hugo');
+  await page.waitForTimeout(160); // debounce 120 мс
+  await input.clear();
+  await page.waitForTimeout(160);
+  const loaded = page.waitForResponse('**/index.json');
+  release();
+  assert.equal((await loaded).url(), origin + '/blog/index.json');
+  await page.waitForLoadState('networkidle');
+  assert.equal(requests, 1);
+  assert.equal(await page.locator('.search-result').count(), 0);
+  await input.fill('Mishka');
+  await page.locator('.search-result').first().waitFor();
+  assert.equal(requests, 1);
+});
+
+test('MSH-05: изоляция кешей и навигация без сети', async t => {
+  const page = await browser.newPage({ baseURL: origin });
+  t.after(() => page.context().close());
+  page.setDefaultTimeout(5000);
+  await page.goto('/blog/start.html');
+  await page.evaluate(async () => {
+    await caches.open('mishka-v1');
+    await caches.open('mishka:/blog/:v0');
+    await caches.open('mishka:/:v2');
+    const other = await caches.open('another-app');
+    await other.put('/blog/never/', new Response('foreign'));
+  });
+  await page.goto('/blog/');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  assert.deepEqual(await page.evaluate(async () => (await caches.keys()).sort()),
+    ['another-app', 'mishka-v1', 'mishka:/:v2', 'mishka:/blog/:v2']);
+  assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'), '/blog/manifest.json');
+  await page.goto('/blog/posts/hello-world/');
+  await page.waitForFunction(async () => !!await (await caches.open('mishka:/blog/:v2')).match(location.href));
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.locator('article.post').waitFor();
+  await page.goto('/blog/never/');
+  await page.locator('.not-found__title').waitFor();
+});
+
+test('MSH-02/13: колонка, обложка, длинное оглавление, режим чтения и печать', async t => {
+  const page = await open(t, '/posts/long/', { viewport: { width: 1440, height: 800 }, reducedMotion: 'reduce' });
+  const content = page.locator('.post__content');
+  const toc = page.locator('.toc');
+  const column = await content.boundingBox();
+  assert.equal(column.width, 720);
+  assert.ok((await page.locator('.post-cover').boundingBox()).width > column.width);
+  assert.ok((await toc.boundingBox()).x > column.x + column.width);
+  assert.equal(await toc.evaluate(el => getComputedStyle(el).position), 'sticky');
+  const link = toc.getByRole('link', { name: 'Раздел 26', exact: true });
+  await page.evaluate(() => document.getElementById('раздел-26').scrollIntoView());
+  await page.locator('.toc a.is-active[aria-current="location"]').filter({ hasText: 'Раздел 26' }).waitFor();
+  assert.ok(await page.locator('.toc__nav').evaluate(el => el.scrollTop > 0));
+  const top = await page.locator('#раздел-26').boundingBox();
+  assert.ok(top.y >= 0 && top.y < 150);
+  await link.click();
+  assert.equal(decodeURIComponent(new URL(page.url()).hash), '#раздел-26');
+  assert.match(await page.locator('#раздел-26 a').getAttribute('aria-label'), /Раздел 26/);
+  await toc.getByRole('link', { name: 'Раздел 36', exact: true }).click();
+  await toc.locator('a[aria-current="location"]').filter({ hasText: 'Раздел 36' }).waitFor();
+  assert.equal(await toc.locator('a[aria-current]').count(), 1);
+  await page.evaluate(() => document.documentElement.style.setProperty('--content-width', '640px'));
+  await page.keyboard.press('f');
+  assert.equal(await toc.isVisible(), false);
+  assert.equal((await content.boundingBox()).width, 640);
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await toc.isVisible(), false);
+  assert.equal(await page.locator('.post-layout').evaluate(el => getComputedStyle(el).display), 'block');
+});
+
+test('MSH-02: короткие статьи и флаги отключения', async t => {
+  const page = await open(t, '/posts/hello-world/');
+  assert.equal(await page.locator('.toc__details').evaluate(el => el.open), false);
+  for (const slug of ['short', 'off', 'avif-demo']) {
+    await page.goto(`/posts/${slug}/`);
+    assert.equal(await page.locator('.toc').count(), 0);
+    assert.equal((await page.locator('.post__content').boundingBox()).width, 720);
+    if (slug === 'off') assert.equal(await page.locator('.heading-anchor').count(), 0);
+  }
+});
+
+test('MSH-02/12/13/14: мобильная шапка, открытое оглавление и кнопки', async t => {
+  const page = await open(t, '/posts/all-shortcodes/', { hasTouch: true });
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.locator('.header__logo-text').evaluate(el => { el.textContent = 'Длинное название '.repeat(8); });
+    assert.ok(await page.locator('.header__logo-text').isVisible());
+    const actions = await page.locator('.header__actions').boundingBox();
+    assert.ok(actions.x + actions.width <= width);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    const button = await page.locator('[data-copy-link]').boundingBox();
+    assert.ok(button.width >= 44 && button.height >= 44);
+    await page.locator('.toc__details').evaluate(el => { el.open = true; });
+    assert.equal(await page.locator('.toc').evaluate(el => getComputedStyle(el).position), 'static');
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/blog/');
+  for (const [selector, w, h] of [['.header__logo-icon:visible', 48, 28], ['.profile__avatar', 150, 150]]) {
+    const box = await page.locator(selector).boundingBox();
+    assert.deepEqual([box.width, box.height], [w, h]);
+  }
+  assert.equal(await page.locator('.header__logo-text').isVisible(), false);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.locator('.header__logo-icon--dark').waitFor();
+});
+
+test('MSH-09: видимый фокус поиска по Tab и Shift+Tab в обеих темах', async t => {
+  const page = await open(t, '/search/?q=demo');
+  const results = page.locator('.search-result__link');
+  await results.nth(1).waitFor();
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    await page.locator('#search-input').focus();
+    for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      assert.ok(await page.locator('.search-result__link:focus-visible').evaluate(el => {
+        const style = getComputedStyle(el);
+        return parseFloat(style.outlineWidth) >= 2 && parseFloat(style.outlineOffset) <= -2;
+      }));
+    }
+  }
+});
+
+test('MSH-12: текущее меню, пагинация и фильтр проектов', async t => {
+  const page = await open(t, '/posts/');
+  assert.equal(await page.locator('.header__nav .is-active[aria-current="page"]').count(), 1);
+  assert.equal(await page.locator('.pagination__pos[aria-current="page"]').count(), 1);
+  await page.goto('/projects/');
+  const pressed = page.locator('.projects-filter.is-active[aria-pressed="true"]');
+  assert.equal(await pressed.getAttribute('data-filter'), 'all');
+  await page.locator('.projects-filter').nth(1).press('Enter');
+  assert.notEqual(await pressed.getAttribute('data-filter'), 'all');
+  assert.equal(await page.locator('.projects-filter[aria-pressed="true"]').count(), 1);
+  put('minimal.yaml', 'title: Минимальный сайт\n');
+  put('minimal/_index.md', '---\ntitle: Home\n---');
+  build('/minimal/', {}, '--config', 'minimal.yaml', '--contentDir', 'minimal');
+  await page.goto('/minimal/');
+  assert.equal(await page.locator('.header__nav, .header__menu').count(), 0);
+});
+
+test('MSH-01: RU и EN с обратными ссылками на перевод', async t => {
+  put('content/posts/hello-world.en.md', '---\ntitle: Hello\n---\nHello');
+  put('content/search.en.md', '---\ntitle: Search\nlayout: search\n---');
+  build('/multi/', { HUGO_LANGUAGES_EN_LABEL: 'English' }, '--minify');
+  const page = await open(t, '/multi/posts/hello-world/');
+  for (const [lang, label] of [['en', 'English'], ['ru', 'Русский']]) {
+    const link = page.locator(`.translation-list a[lang="${lang}"][hreflang="${lang}"]`);
+    assert.equal(await link.textContent(), label);
+    await link.click();
+    assert.equal(await page.locator('html').getAttribute('lang'), lang);
+  }
+  await page.goto('/multi/en/search/?q=Hello');
+  assert.equal(await page.locator('.search-result__link').getAttribute('href'), '/multi/en/posts/hello-world/');
+});

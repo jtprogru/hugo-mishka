@@ -1,7 +1,7 @@
 HUGO ?= hugo
 SITE_FLAGS = --source exampleSite --theme "$(notdir $(CURDIR))"
 
-.PHONY: help install update update-hugo version dev check build clean sync-ds
+.PHONY: help install update update-hugo version dev check test build clean sync-ds
 
 help:
 	@echo 'make install      Установить Hugo из mise.toml'
@@ -9,6 +9,7 @@ help:
 	@echo 'make version      Показать версию Hugo'
 	@echo 'make dev          Запустить демосайт с черновиками и автообновлением'
 	@echo 'make check        Проверить сборку в памяти и найти конфликты путей'
+	@echo 'make test         Проверить сборки и поведение в Chromium (см. README)'
 	@echo 'make build        Собрать демосайт в exampleSite/public/'
 	@echo 'make clean        Удалить сборку и кеш ресурсов демосайта'
 	@echo 'make sync-ds      Обновить файлы из собранной mishka-ds (DS=/путь/к/mishka-ds)'
@@ -29,6 +30,9 @@ dev:
 
 check:
 	$(HUGO) $(SITE_FLAGS) --renderToMemory --printPathWarnings --panicOnWarning
+
+test:
+	HUGO="$(HUGO)" node --test tests/regression.cjs tests/sync-ds.cjs
 
 build:
 	$(HUGO) $(SITE_FLAGS) --minify
