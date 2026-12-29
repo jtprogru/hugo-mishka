@@ -29,4 +29,4 @@
 
 ## Где искать технические правила
 
-Палитру, типографику и компоненты определяет [mishka-ds](https://github.com/jtprogru/mishka-ds). Общие правила бренда — в [BRAND.md](https://github.com/jtprogru/mishka-ds/blob/main/BRAND.md). Как тема получает стили и шрифты, описано в [README](./README.md#дизайн-система).
+Палитру, типографику и компоненты определяет [mishka-ds](https://github.com/jtprogru/mishka-ds). Общие правила бренда — в [BRAND.md](https://github.com/jtprogru/mishka-ds/blob/main/BRAND.md). Как тема получает стили и шрифты, описано в [разделе «Дизайн-система»](./docs/architecture.md#дизайн-система).

@@ -9,7 +9,7 @@ help:
 	@echo 'make version      Показать версию Hugo'
 	@echo 'make dev          Запустить демосайт с черновиками и автообновлением'
 	@echo 'make check        Проверить сборку в памяти и найти конфликты путей'
-	@echo 'make test         Проверить сборки и поведение в Chromium (см. README)'
+	@echo 'make test         Проверить сборки и поведение в Chromium (см. docs/development.md)'
 	@echo 'make build        Собрать демосайт в exampleSite/public/'
 	@echo 'make clean        Удалить сборку и кеш ресурсов демосайта'
 	@echo 'make sync-ds      Обновить файлы из собранной mishka-ds (DS=/путь/к/mishka-ds)'
