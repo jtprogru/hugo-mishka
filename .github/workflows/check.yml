@@ -21,13 +21,13 @@ jobs:
     env:
       MISE_HUGO_VERSION: ${{ matrix.hugo }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5
-      - uses: actions/setup-node@v6
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Check and build the demo site
         run: |
           hugo version | grep -F "hugo v${MISE_HUGO_VERSION}-"
