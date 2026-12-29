@@ -1,77 +1,49 @@
-/* Mishka service worker.
+/* Cache Storage общий для всего origin. Кеш mishka-v1 без scope нельзя
+   однозначно отнести к этой установке, поэтому его не трогаем. */
+const SCOPE = self.registration.scope;
+const PREFIX = `mishka:${new URL(SCOPE).pathname}:v`;
+const CACHE = PREFIX + '2';
+const OFFLINE_URL = new URL('offline/', SCOPE).href;
+const MAX_ENTRIES = 100;
 
-   Стратегии:
-   - HTML (navigation): network-first, fallback на cache, потом offline.
-   - CSS / JS / шрифты / картинки: cache-first, asynchronously revalidate.
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()));
+});
 
-   Cache name содержит "v1" — увеличь, когда захочешь форсировать
-   обновление у всех пользователей (например, при ребрендинге). */
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key !== CACHE && key.startsWith(PREFIX) && /^\d+$/.test(key.slice(PREFIX.length)))
+    .map(key => caches.delete(key))
+  )).then(() => self.clients.claim()));
+});
 
-const CACHE = 'mishka-v1';
-/* OFFLINE_URL вычисляем динамически от scope, чтобы корректно работать
-   на сайтах в subdir (baseURL вида https://example.com/blog/). */
-const OFFLINE_URL = new URL('offline/', self.registration.scope).pathname;
-const PRECACHE = [OFFLINE_URL];
-
-/* Безопасное добавление в кэш: фильтр по http(s), пропуск ошибочных
-   и opaque-партиальных ответов. Cache API бросает TypeError на
-   chrome-extension://, data:, blob: и т.п. — отсекаем заранее. */
-function shouldCache(req, res) {
-  if (!req.url.startsWith('http')) return false;
-  if (!res || !res.ok) return false;
-  if (res.type === 'opaque' || res.type === 'opaqueredirect') return false;
-  return true;
-}
-
-function safePut(req, res) {
-  if (!shouldCache(req, res)) return Promise.resolve();
+async function store(req, res) {
+  if (res.status !== 200 || res.redirected || res.type !== 'basic') return;
+  if (/\b(no-store|private)\b/i.test(res.headers.get('Cache-Control'))) return;
   const copy = res.clone();
-  return caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+  const cache = await caches.open(CACHE);
+  await cache.put(req, copy);
+  const entries = (await cache.keys()).filter(key => key.url !== OFFLINE_URL);
+  if (entries.length > MAX_ENTRIES) {
+    await Promise.all(entries.slice(0, -MAX_ENTRIES).map(key => cache.delete(key)));
+  }
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-  if (!req.url.startsWith('http')) return; // skip chrome-extension://, data:, etc.
+  if (req.method !== 'GET' || !req.url.startsWith(SCOPE) || req.cache === 'no-store' ||
+      req.headers.has('Authorization') || req.headers.has('Range')) return;
+  const navigation = req.mode === 'navigate';
+  if (!navigation && !['style', 'script', 'font', 'image'].includes(req.destination)) return;
 
-  const accept = req.headers.get('accept') || '';
-  const isHTML = req.mode === 'navigate' || accept.indexOf('text/html') !== -1;
-
-  if (isHTML) {
-    // network-first для HTML — всегда стремимся к свежему
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          safePut(req, res);
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL)))
-    );
-    return;
+  const network = fetch(req);
+  // Клонируем ответ до передачи браузеру. Ошибка записи не ломает сетевой ответ.
+  event.waitUntil(network.then(res => store(req, res)).catch(() => {}));
+  const match = url => caches.match(url, { cacheName: CACHE });
+  if (navigation) {
+    event.respondWith(network.catch(async () => await match(req) || match(OFFLINE_URL)));
+  } else {
+    // Статика: отдаём кеш сразу, обновляем в фоне.
+    event.respondWith(match(req).then(hit => hit || network, () => network));
   }
-
-  // Cache-first для статики; в фоне обновляем кэш (stale-while-revalidate)
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      const fetcher = fetch(req).then((res) => {
-        safePut(req, res);
-        return res;
-      }).catch(() => hit);
-      return hit || fetcher;
-    })
-  );
 });

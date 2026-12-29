@@ -7,7 +7,7 @@
        Что делает:
          - подключает <link rel="manifest"> на путь site.Params.PWA.manifestPath
            (по умолчанию /manifest.json — пользователь кладёт файл в static/).
-         - бандлит и фингерпринтит sw.js, регистрирует его inline-скриптом.
+         - публикует sw.js и регистрирует его inline-скриптом.
 
        Sw.js живёт в assets/js/sw.js (см. модуль). Стратегия — network-first
        для HTML, cache-first для статики (см. файл).
@@ -20,25 +20,21 @@
        вывод обёрнут в `if $enabled`. */ -}}
 {{- $enabled := eq (site.Params.PWA.enabled | default false) true -}}
 {{- if $enabled -}}
-{{- $manifestPath := site.Params.PWA.manifestPath | default "/manifest.json" -}}
+{{- $manifestPath := site.Params.PWA.manifestPath | default "manifest.json" | strings.TrimPrefix "/" -}}
 <link rel="manifest" href="{{ $manifestPath | relURL }}">
 
 {{- with site.Params.PWA.themeColor -}}
 <meta name="theme-color" content="{{ . }}">
 {{- end -}}
 
-{{- /* SW нужно отдавать с корня сайта (scope: '/'), и под стабильным
-       именем /sw.js — чтобы старые клиенты не остались с висящим
-       зарегистрированным воркером по неактуальному URL. Поэтому не
-       минифицируем и не фингерпринтим: версии регулируем через
-       константу CACHE внутри самого sw.js. */ -}}
+{{- /* Стабильный URL без fingerprint. Браузер берёт каталог sw.js как scope. */ -}}
 {{- $sw := resources.Get "js/sw.js" -}}
 {{- if $sw -}}
   {{- $sw = $sw | resources.Copy "/sw.js" -}}
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('{{ $sw.RelPermalink }}', { scope: '/' })
+      navigator.serviceWorker.register('{{ $sw.RelPermalink }}')
         .catch(function (e) { console.warn('SW register failed:', e); });
     });
   }
