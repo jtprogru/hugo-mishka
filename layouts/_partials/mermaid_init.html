@@ -1,9 +1,8 @@
-{{- /* Mermaid: подключается только если страница содержит mermaid-кодоблок или
-       во фронтматтере явно указано mermaid: true. По умолчанию — CDN; можно
+{{- /* Mermaid: для схем без готового SVG или по флагу сайта/страницы.
+       Явное mermaid: false на странице отключает JS. По умолчанию — CDN; можно
        переключить на self-host через site.Params.mermaidSrc. Тема Mermaid
        синхронизируется с темой сайта (light/dark). */ -}}
-{{- $hasMermaid := or (.Store.Get "hasMermaid") .Params.mermaid -}}
-{{- if $hasMermaid -}}
+{{- if .Params.mermaid | default (or site.Params.mermaid (.Store.Get "hasMermaid")) -}}
 {{- $src := site.Params.mermaidSrc | default "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs" -}}
 {{- /* Палитра схем приезжает из mishka-ds: assets/mermaid/*.json генерятся из
        тех же токенов, что и остальные стили. Встроенные темы mermaid

@@ -132,6 +132,25 @@ test('MSH-19: минимальный сайт из README без настрое�
   assert.match(read('index.xml'), /<item>[\s\S]*https:\/\/example.org\/blog\/posts\/hello\//);
 });
 
+test('MSH-19: флаги страницы важнее настроек сайта и автоопределения', () => {
+  put('custom/_partials/comments.html', '<section id="discussion"></section>');
+  put('settings/posts/default.md', '---\ntitle: Default\n---\nText');
+  for (const enabled of [true, false]) {
+    put(`settings/posts/${enabled}.md`, `---\ntitle: Test\ncomments: ${enabled}\nmath: ${enabled}\nmermaid: ${enabled}\n---\n` +
+      (enabled ? 'Text' : '$$x$$\n\n```mermaid\ngraph LR; A-->B\n```'));
+  }
+  for (const global of [true, false]) {
+    put('settings.yaml', `title: Settings\nlayoutDir: custom\ncontentDir: settings\nparams:\n  mainSections: [posts]\n  ShowComments: ${global}\n  math: ${global}\n  mermaid: ${global}\n`);
+    build(`/settings-${global}/`, {}, '--config', 'settings.yaml');
+    for (const [slug, enabled] of [['default', global], ['true', true], ['false', false]]) {
+      const html = fs.readFileSync(path.join(root, `settings-${global}/posts/${slug}/index.html`), 'utf8');
+      for (const marker of ['id="discussion"', 'mathjax@', 'mermaid@', 'rel="preconnect"']) {
+        assert.equal(html.includes(marker), enabled, `${global}/${slug}: ${marker}`);
+      }
+    }
+  }
+});
+
 test('MSH-08: скрытая первая запись не ломает обычный и минифицированный JSON', () => {
   for (const dir of ['', 'blog']) {
     const posts = JSON.parse(fs.readFileSync(path.join(root, dir, 'index.json')));

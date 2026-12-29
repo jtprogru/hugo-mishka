@@ -16,7 +16,7 @@
 - Шорткоды: `callout` (note/tip/important/warn/danger), `refresh-banner`, `telegram-cta`, `thin-place`, `tr`, `kbd`, `figure`, `audio`, `video`, `collapse`.
 - Подсветка кода Chroma: одна таблица стилей для обеих тем.
 - Поиск через Fuse.js (опционально).
-- Mermaid и MathJax/KaTeX — опт-ин через `params.math` / `params.mermaid` или фронтматтер.
+- Автоматическое подключение Mermaid и MathJax/KaTeX по содержимому страницы или явной настройке.
 - Цвета категорий из `data/category_colors.yaml`.
 - Self-hosted шрифты из дизайн-системы (IBM Plex Sans + Iosevka), unicode-range сабсеты, `font-display: swap`, без Google Fonts.
 - Навигация с клавиатуры, видимый фокус, ARIA-разметка и `prefers-reduced-motion`.
@@ -143,8 +143,9 @@ params:
   ShowCodeCopyButtons: true
   ShowPostNavLinks: true
   ShowFooterNav: true        # средняя колонка футера с меню (menus.footer, иначе menus.main)
-  math: false                # глобально; можно переопределить во фронтматтере: math: true
-  mermaid: false             # то же
+  ShowComments: false        # для комментариев нужен свой partial, см. ниже
+  math: false                # false — автоопределение, true — подключать на всех страницах с базовым шаблоном
+  mermaid: false             # как и math, можно переопределить для страницы
 
   profileMode:
     enabled: true
@@ -220,7 +221,6 @@ params:
   telegramChannel: "@your_channel"
 
   # Рендерер математики: "mathjax" (по умолчанию) или "katex".
-  # KaTeX легче и быстрее, MathJax — полный TeX/MathML.
   # mathRenderer: "katex"
 
   # Короткий SHA коммита для футера (опционально). Можно подставлять
@@ -273,9 +273,13 @@ Favicon разводит `media="(prefers-color-scheme: …)"` прямо в `<h
 
 Нажми `f` на странице любого поста — включится фокус-режим: скроет шапку, футер, share, related, toc, post-nav и cover, оставит только заголовок, мета и текст. Esc или повторное `f` — выйти. JS — ~30 строк, без зависимостей.
 
-## Код и формулы
+## Код, формулы и схемы
 
 Кнопка копирует исходник блока без нумерации Chroma. Hugo убирает все конечные переводы строк из `.Inner`, поэтому тема возвращает один перевод строки для непустого блока. Пустые строки внутри блока и табуляция сохраняются.
+
+По умолчанию тема ищет в исходнике разделители формул (`$$`, `\[`, `\(`) и подключает Mermaid для блоков `mermaid` без готового SVG. Настройки `params.math` и `params.mermaid` со значением `true` принудительно подключают библиотеки. Значение `false` в конфиге сайта сохраняет автоопределение.
+
+Во фронтматтере `math` и `mermaid` имеют приоритет: `true` подключает соответствующую библиотеку, `false` отключает даже при наличии кода или формул. Это удобно для статей о синтаксисе. Готовые SVG остаются на странице. По умолчанию библиотеки загружаются с jsDelivr.
 
 Для MathJax и KaTeX включи в `hugo.yaml` защиту формул от разбора Markdown:
 
@@ -438,7 +442,9 @@ Raw HTML — когда нужно вставить произвольный ф�
 - `layouts/_partials/extend_head.html` — добавить своё в `<head>` (последним перед `</head>`).
 - `layouts/_partials/extend_footer.html` — добавить своё перед `</body>` (после всех скриптов темы).
 - `layouts/_partials/extend_post_content.html` — вставить блок сразу после статьи (и related-posts), внутри контейнера single-страницы.
-- `layouts/_partials/comments.html` — переопределить блок комментариев. По умолчанию в теме пустой stub; включается через `params.ShowComments: true` (глобально) или `comments: true` во фронтматтере (выключается `comments: false`). Тема не привязана ни к одной комментарной системе — вставь в этот файл свою (Giscus / Disqus / commento / самописное).
+- `layouts/_partials/comments.html` — подключить свою систему комментариев. По умолчанию файл пуст. Шаблон `single.html` вызывает его при `params.ShowComments: true`. Во фронтматтере `comments: true` или `comments: false` переопределяет настройку сайта.
+
+**При обновлении:** если раньше твой `comments.html` выводился без настройки, добавь `ShowComments: true` в `params`. Без этого вызов теперь пропускается.
 
 Пример переопределения в проекте:
 

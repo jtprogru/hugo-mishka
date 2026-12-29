@@ -79,7 +79,9 @@
 
   {{- partial "related.html" . }}
 
-  {{- partial "comments.html" . }}
+  {{- if .Params.comments | default site.Params.ShowComments }}
+    {{- partial "comments.html" . }}
+  {{- end }}
 
   {{- if templates.Exists "_partials/extend_post_content.html" -}}
   {{- partial "extend_post_content.html" . -}}
