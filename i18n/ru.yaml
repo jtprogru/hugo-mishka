@@ -119,11 +119,19 @@ search_error: "Не удалось загрузить индекс. Повтор
 search_unavailable: "Модуль поиска не загрузился."
 search_noscript: "Для поиска нужен включённый JavaScript."
 
-# --- Media shortcodes ---
+# --- Шорткоды ---
+more_details: "Подробнее"
+telegram_title: "Подпишись в Telegram"
+telegram_text: "Свежие посты и заметки из тонких мест разработки."
+telegram_open: "Открыть"
+mermaid_diagram: "Диаграмма Mermaid"
 audio_unsupported: "Ваш браузер не поддерживает <audio>."
 video_unsupported: "Ваш браузер не поддерживает <video>."
 
 # --- Системные экраны ---
+redirect_opening: "Открываем {{ .Label }}…"
+redirect_link: "ссылку"
+redirect_fallback: "Если не сработало, перейди по ссылке"
 404_title: "Страница не найдена"
 404_message: "Тут пусто. Возможно, страница переехала или была удалена."
 offline_title: "Нет интернета"

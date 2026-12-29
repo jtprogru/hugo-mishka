@@ -5,8 +5,8 @@
 <aside class="refresh-banner" role="note">
   <span class="refresh-banner__dot" aria-hidden="true"></span>
   <span class="refresh-banner__label">
-    {{- with $date }}<time datetime="{{ . }}">{{ dateFormat "2 January 2006" . }}</time> — {{ end -}}
-    обновлено
+    {{- with $date }}<time datetime="{{ . }}">{{ time.Format "2 January 2006" . }}</time> — {{ end -}}
+    {{ i18n "updated" }}
   </span>
   {{- with $note }}<span class="refresh-banner__text">{{ . }}</span>{{ end -}}
 </aside>

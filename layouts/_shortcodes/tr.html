@@ -11,5 +11,6 @@
 */ -}}
 {{- $text := .Get "text" | default (.Get 0) -}}
 {{- $lang := .Get "lang" | default "en" -}}
-<span class="tr" tabindex="0"><span class="tr__orig" lang="{{ $lang }}">{{ .Inner | .Page.RenderString }}</span><span class="tr__ru" lang="ru"><span class="tr__paren"> (перевод: </span>{{ $text | .Page.RenderString }}<span class="tr__paren">)</span></span></span>
+{{- $label := i18n "translations_label" -}}
+<span class="tr" tabindex="0"><span class="tr__orig" lang="{{ $lang }}">{{ .Inner | .Page.RenderString }}</span><span class="tr__ru" lang="{{ .Page.Language.Lang }}" data-label="{{ $label }}"><span class="tr__paren"> ({{ $label }}: </span>{{ $text | .Page.RenderString }}<span class="tr__paren">)</span></span></span>
 {{- /* без завершающего перевода строки, чтобы за цитатой не появлялся пробел */ -}}

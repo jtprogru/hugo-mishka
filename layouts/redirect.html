@@ -63,7 +63,7 @@
 </script>
 </head>
 <body>
-<p>Открываем {{ .Params.label | default "ссылку" }}…<br>
-<a href="{{ $target | safeURL }}">Если не сработало — вот ссылка</a></p>
+<p>{{ i18n "redirect_opening" (dict "Label" (.Params.label | default (i18n "redirect_link"))) }}<br>
+<a href="{{ $target | safeURL }}">{{ i18n "redirect_fallback" }}</a></p>
 </body>
 </html>

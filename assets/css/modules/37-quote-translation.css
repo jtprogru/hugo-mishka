@@ -65,7 +65,7 @@
 }
 
 .tr:is(:hover, :focus, :focus-within) .tr__ru::before {
-  content: "Перевод";
+  content: attr(data-label);
   display: block;
   margin-bottom: 0.15em;
   font-size: var(--fs-xs);
@@ -99,11 +99,11 @@
     font-size: inherit;
   }
 
-  .tr .tr__ru::before {
+  .tr:is(:hover, :focus, :focus-within) .tr__ru::before {
     content: none;
   }
 
-  .tr .tr__paren {
+  .tr:is(:hover, :focus, :focus-within) .tr__paren {
     display: inline;
   }
 }

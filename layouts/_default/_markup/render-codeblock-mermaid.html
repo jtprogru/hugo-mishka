@@ -26,7 +26,7 @@
        один атрибут в разметке, картинка не запрашивается. */ -}}
 {{- $png   := resources.Get (printf "mermaid/%s.png"      $hash) -}}
 {{- if $light -}}
-<figure class="mermaid mermaid--prerendered" aria-label="Mermaid diagram"{{ with $png }} data-png="{{ .Permalink }}"{{ end }}>
+<figure class="mermaid mermaid--prerendered" aria-label="{{ i18n "mermaid_diagram" }}"{{ with $png }} data-png="{{ .Permalink }}"{{ end }}>
 <div class="mermaid-svg{{ if $dark }} mermaid-svg--light{{ end }}">
 {{ $light.Content | safeHTML }}
 </div>

@@ -522,6 +522,23 @@ test('MSH-15: русские формы счётчиков и локализов
   }
 });
 
+test('MSH-15: язык и подпись перевода цитаты при фокусе и касании', async t => {
+  put('quotes/posts/quote.en.md', '---\ntitle: Quote\n---\n{{< tr text="Good day" lang="de" >}}Guten Tag{{< /tr >}}');
+  build('/quotes/', { HUGO_LANGUAGES_EN_LABEL: 'English' }, '--contentDir', 'quotes');
+  const page = await open(t, '/quotes/en/posts/quote/', { hasTouch: true });
+  const quote = page.locator('.tr');
+  const translation = quote.locator('.tr__ru');
+  assert.equal(await quote.locator('.tr__orig').getAttribute('lang'), 'de');
+  assert.equal(await translation.getAttribute('lang'), 'en');
+  await quote.focus();
+  assert.match(await translation.evaluate(el => getComputedStyle(el, '::before').content), /Translation/);
+  await quote.blur();
+  await quote.tap();
+  assert.ok((await translation.boundingBox()).width > 1);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await translation.innerText(), ' (Translation: Good day)');
+});
+
 test('MSH-01: RU и EN с обратными ссылками на перевод', async t => {
   put('content/posts/hello-world.en.md', '---\ntitle: Hello\ndate: 2026-05-23\nlastmod: 2026-05-24\n---\nHello');
   put('content/search.en.md', '---\ntitle: Search\nlayout: search\n---');

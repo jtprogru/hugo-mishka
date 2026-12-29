@@ -107,11 +107,19 @@ search_error: "Could not load the search index. Try again."
 search_unavailable: "The search module did not load."
 search_noscript: "Search needs JavaScript enabled."
 
-# --- Media shortcodes ---
+# --- Shortcodes ---
+more_details: "More details"
+telegram_title: "Subscribe on Telegram"
+telegram_text: "New posts and notes on software development."
+telegram_open: "Open"
+mermaid_diagram: "Mermaid diagram"
 audio_unsupported: "Your browser does not support the <audio> element."
 video_unsupported: "Your browser does not support the <video> element."
 
 # --- System screens ---
+redirect_opening: "Opening {{ .Label }}…"
+redirect_link: "the link"
+redirect_fallback: "If nothing happens, follow this link"
 404_title: "Page not found"
 404_message: "Nothing here. The page may have moved or been removed."
 offline_title: "You're offline"

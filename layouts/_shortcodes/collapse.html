@@ -1,5 +1,5 @@
 {{- /* {{< collapse summary="Показать детали" >}} ... {{< /collapse >}} */ -}}
-{{- $summary := .Get "summary" | default (.Get 0) | default "Подробнее" -}}
+{{- $summary := .Get "summary" | default (.Get 0) | default (i18n "more_details") -}}
 {{- $open := eq (.Get "open" | default "false") "true" -}}
 <details class="collapse"{{ if $open }} open{{ end }}>
   <summary class="collapse__summary">{{ $summary }}</summary>

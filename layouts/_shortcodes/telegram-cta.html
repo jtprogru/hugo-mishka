@@ -10,8 +10,8 @@
          или
          {{< telegram-cta channel="my_channel" title="Подпишись" text="Свежие посты и заметки" >}} */ -}}
 {{- $channel := .Get "channel" | default site.Params.telegramChannel | default "" -}}
-{{- $title := .Get "title" | default "Подпишись в Telegram" -}}
-{{- $text := .Get "text" | default "Свежие посты и заметки из тонких мест разработки." -}}
+{{- $title := .Get "title" | default (i18n "telegram_title") -}}
+{{- $text := .Get "text" | default (i18n "telegram_text") -}}
 {{- $href := "" -}}
 {{- if $channel -}}
   {{- if or (strings.HasPrefix $channel "http://") (strings.HasPrefix $channel "https://") -}}
@@ -35,7 +35,7 @@
     {{- with $text }}<p class="telegram-cta__text">{{ . }}</p>{{ end }}
   </div>
   <a class="telegram-cta__link" href="{{ $href }}" target="_blank" rel="noopener noreferrer">
-    Открыть
+    {{ i18n "telegram_open" }}
     {{- partial "svg.html" (dict "name" "arrow-right" "size" 16) -}}
   </a>
 </aside>
