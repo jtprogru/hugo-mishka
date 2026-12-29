@@ -17,7 +17,7 @@
          hreflang="{{ .Language.Lang }}"
          lang="{{ .Language.Lang }}"
          rel="alternate">
-        {{- .Language.LanguageName | default .Language.Lang -}}
+        {{- .Language.Label | default .Language.Lang -}}
       </a>
     </li>
     {{- end }}
