@@ -23,26 +23,32 @@
   function currentTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
-  function initOnce(theme) {
-    mermaid.initialize(Object.assign(
-      { startOnLoad: false, securityLevel: 'strict' },
-      CONFIG[theme]
-    ));
-    return mermaid.run({ querySelector: '.mermaid' });
-  }
-  initOnce(currentTheme());
+  const blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(el => { el.dataset.src = el.textContent; });
+  let renderedTheme, rendering = false;
 
-  // Перерисовываем при смене темы — Mermaid не поддерживает live-theme-swap,
-  // поэтому сохраняем исходный код и рендерим заново.
-  var blocks = document.querySelectorAll('pre.mermaid');
-  blocks.forEach(function (el) { if (!el.dataset.src) el.dataset.src = el.textContent; });
-  var observer = new MutationObserver(function () {
-    blocks.forEach(function (el) {
-      el.innerHTML = el.dataset.src;
-      el.removeAttribute('data-processed');
-    });
-    initOnce(currentTheme());
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  // Mermaid меняет DOM и глобальную конфигурацию. Не прерываем текущий
+  // проход: по его завершении сверяемся с последней выбранной темой.
+  async function render() {
+    if (rendering) return;
+    rendering = true;
+    try {
+      while (renderedTheme !== currentTheme()) {
+        renderedTheme = currentTheme();
+        blocks.forEach(el => {
+          el.textContent = el.dataset.src;
+          el.removeAttribute('data-processed');
+        });
+        mermaid.initialize({ ...CONFIG[renderedTheme], startOnLoad: false, securityLevel: 'strict' });
+        await mermaid.run({ nodes: blocks }).catch(error => console.error(error));
+      }
+    } finally {
+      rendering = false;
+    }
+  }
+  if (blocks.length) {
+    new MutationObserver(render).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    render();
+  }
 </script>
 {{- end -}}
