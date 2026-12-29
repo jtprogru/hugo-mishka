@@ -1,85 +1,88 @@
 #!/usr/bin/env bash
-#
-# Синхронизация темы с дизайн-системой mishka-ds.
-#
-# Тема не собирается npm'ом и не тянет пакет как зависимость: hugo-модуль
-# должен ставиться одной строкой, без node_modules и submodule'ов. Поэтому
-# собранные стили и шрифты лежат в репозитории копией, а этот скрипт её
-# обновляет. Копия односторонняя: вендорные файлы в теме не правятся никогда,
-# правится src/styles/* в пакете и делается пересинхронизация.
-#
-#   ./scripts/sync-ds.sh [путь-к-mishka-ds]
-#
-# По умолчанию пакет ищется рядом с темой: ../mishka-ds
-#
+# Публикуем готовые артефакты mishka-ds. Сборке самого сайта Node.js не нужен.
 set -euo pipefail
 
-DS="${1:-$(cd "$(dirname "$0")/../.." && pwd)/mishka-ds}"
-THEME="$(cd "$(dirname "$0")/.." && pwd)"
-
-VENDOR="$THEME/assets/css/vendor/mishka-ds"
-FONTS="$THEME/static/fonts"
-MERMAID="$THEME/assets/mermaid"
-
-if [ ! -d "$DS" ]; then
-  echo "не найден каталог дизайн-системы: $DS" >&2
-  echo "передай путь аргументом: ./scripts/sync-ds.sh ~/path/to/mishka-ds" >&2
+THEME=$(cd "$(dirname "$0")/.." && pwd)
+DS=${1:-"$THEME/../mishka-ds"}
+if [[ ! -d "$DS/dist/styles" ]]; then
+  echo "Нет собранной дизайн-системы: $DS/dist/styles. Сначала выполни make build в mishka-ds." >&2
   exit 1
 fi
 
-# dist/ у пакета под .gitignore — на свежем клоне его нет. Без этой проверки
-# скрипт молча оставил бы тему со старыми стилями.
-if [ ! -f "$DS/dist/styles/tokens.css" ]; then
-  echo "в пакете нет собранного dist/: $DS/dist/styles/tokens.css" >&2
-  echo "собери его: (cd $DS && make build)" >&2
-  exit 1
-fi
+vendor=assets/css/vendor/mishka-ds
+configs=(assets/mermaid/mermaid-config{,.dark}.json)
+items=("$vendor" static/fonts/{ibm-plex-sans,iosevka} static/fonts/LICENSE-{ibm-plex-sans,iosevka}.txt "${configs[@]}")
+# Один писатель, временные файлы и резервная копия на том же диске.
+work="$THEME/.sync-ds"
+new="$work/new"
+old="$work/old"
+mkdir "$work" || { echo "Проверь незавершённую синхронизацию: $work" >&2; exit 1; }
+installing=false
+cleanup() {
+  trap '' HUP INT TERM
+  if $installing; then
+    echo "Сбой замены, восстанавливаю файлы из $old" >&2
+    for item in "${items[@]}"; do
+      # Перемещённый из new файл уже опубликован, даже если раньше его не было.
+      if [[ ! -e "$new/$item" ]]; then mv "$THEME/$item" "$new/$item" || exit 1; fi
+      if [[ -e "$old/$item" ]]; then mv "$old/$item" "$THEME/$item" || exit 1; fi
+    done
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
-# Слои, которые теме нужны.
-#
-# Не берём: slides.css (презентации), code.css (подсветка через highlight.js,
-# у нас Chroma), print-sheet.css (лист A4 и визитка), brand/* (все права
-# защищены, теме не нужен — логотип приходит из параметров сайта), React-часть.
-#
-# Не берём и два слоя, которые для блога — мёртвый вес в критическом CSS:
-#   themes-scoped.css — тема переключается только data-theme на <html>, а этот
-#     слой обслуживает scoped-превью и класс html.dark у Slidev;
-#   compat.css — алиасы старых имён токенов, локальные модули темы переведены
-#     на канонические (--fg, --bg-elev, --c-tip), алиасы больше не нужны.
-STYLES="tokens base components-shell components print-web"
+mkdir -p "$new/$vendor" "$new/static/fonts" "$new/assets/mermaid"
+cp "$DS"/dist/styles/{tokens,base,components-shell,components,print-web}.css "$new/$vendor/"
+cp "$DS/dist/styles/fonts-hugo.css" "$new/$vendor/fonts.css"
+cp "$DS/dist/chroma/chroma.css" "$new/$vendor/"
+cp -R "$DS"/fonts/{ibm-plex-sans,iosevka} "$new/static/fonts/"
+cp "$DS"/fonts/LICENSE-{ibm-plex-sans,iosevka}.txt "$new/static/fonts/"
+cp "$DS"/dist/mermaid/mermaid-config{,.dark}.json "$new/assets/mermaid/"
 
-rm -rf "$VENDOR"
-mkdir -p "$VENDOR"
-for name in $STYLES; do
-  cp "$DS/dist/styles/$name.css" "$VENDOR/$name.css"
-done
-# fonts-hugo.css — тот же fonts.css, но с абсолютными путями /fonts/…:
-# resources.Concat относительные URL не переписывает.
-cp "$DS/dist/styles/fonts-hugo.css" "$VENDOR/fonts.css"
+# Проверяем именно копию, включая каждый WOFF2, на который ссылается CSS.
+version=$(node - "$DS" "$new" "$vendor" <<'NODE'
+const fs = require('node:fs');
+const [source, stage, vendor] = process.argv.slice(2);
+function check(file) {
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || !stat.size) throw new Error(`Нет данных: ${file}`);
+}
+for (const name of fs.readdirSync(`${stage}/${vendor}`)) check(`${stage}/${vendor}/${name}`);
+const css = fs.readFileSync(`${stage}/${vendor}/fonts.css`, 'utf8');
+for (const family of ['ibm-plex-sans', 'iosevka']) {
+  check(`${stage}/static/fonts/LICENSE-${family}.txt`);
+  const files = css.match(new RegExp(`/fonts/${family}/[\\w.-]+\\.woff2`, 'g'));
+  if (!files) throw new Error(`В fonts.css нет шрифтов ${family}`);
+  for (const file of files) check(`${stage}/static${file}`);
+}
+for (const name of ['mermaid-config.json', 'mermaid-config.dark.json']) {
+  const file = `${stage}/assets/mermaid/${name}`;
+  check(file);
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!config?.themeVariables) throw new Error(`Нет палитры: ${file}`);
+}
+const { version } = JSON.parse(fs.readFileSync(`${source}/package.json`, 'utf8'));
+if (!version) throw new Error('В package.json нет версии');
+console.log(version);
+NODE
+)
+head=$(git -C "$DS" rev-parse --short HEAD 2>/dev/null || echo '?')
+cat > "$new/$vendor/VERSION" <<EOF
+@jtprogru/mishka-ds $version (HEAD источника при копировании: $head)
 
-rm -rf "$FONTS/ibm-plex-sans" "$FONTS/iosevka"
-mkdir -p "$FONTS"
-cp -R "$DS/fonts/ibm-plex-sans" "$DS/fonts/iosevka" "$FONTS/"
-# Шрифты под SIL OFL 1.1: лицензия обязана ехать рядом с бинарниками.
-cp "$DS"/fonts/LICENSE-*.txt "$FONTS/"
-
-# Подсветка кода: раскладка классов Chroma на роли --syn-*. Один профиль на обе
-# темы — цвет приходит переменной, тему переключают сами токены.
-cp "$DS/dist/chroma/chroma.css" "$VENDOR/chroma.css"
-
-mkdir -p "$MERMAID"
-cp "$DS/dist/mermaid/mermaid-config.json" "$DS/dist/mermaid/mermaid-config.dark.json" "$MERMAID/"
-
-VERSION="$(node -p "require('$DS/package.json').version" 2>/dev/null || echo '?')"
-COMMIT="$(git -C "$DS" rev-parse --short HEAD 2>/dev/null || echo '?')"
-cat > "$VENDOR/VERSION" <<EOF
-@jtprogru/mishka-ds $VERSION ($COMMIT)
-
-Файлы в этом каталоге собраны из пакета и в теме не правятся.
+Версия сборки dist/ не подтверждена. Вендорные файлы в теме не правятся.
 Обновить: ./scripts/sync-ds.sh
 EOF
 
-echo "синхронизировано с @jtprogru/mishka-ds $VERSION ($COMMIT)"
-echo "  стили:   assets/css/vendor/mishka-ds/ ($(ls "$VENDOR" | wc -l | tr -d ' ') файлов)"
-echo "  шрифты:  static/fonts/{ibm-plex-sans,iosevka}/ ($(find "$FONTS" -name '*.woff2' | wc -l | tr -d ' ') woff2)"
-echo "  mermaid: assets/mermaid/"
+for dir in assets/css/vendor static/fonts assets/mermaid; do
+  mkdir -p "$THEME/$dir" "$old/$dir"
+done
+installing=true
+for item in "${items[@]}"; do
+  if [[ -e "$THEME/$item" ]]; then mv "$THEME/$item" "$old/$item"; fi
+  mv "$new/$item" "$THEME/$item"
+done
+installing=false
+echo "Скопированы стили, шрифты и палитры Mermaid из $DS (package.json: $version; ревизия dist/ не проверена)"
