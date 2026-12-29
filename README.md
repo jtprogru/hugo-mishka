@@ -22,7 +22,7 @@
 
 [Все возможности](./docs/getting-started.md#особенности) · [Пример конфигурации](./exampleSite/hugo.yaml) · [Брендинг](./BRANDING.md)
 
-Тема развивается в `main` без отдельных релизов. Блог фиксирует проверенный коммит в Git-подмодуле. Перед обновлением загляни в [CHANGELOG.md](./CHANGELOG.md).
+Тема развивается в `main`. Для тегов `vX.Y.Z` из истории `main` GitHub Actions публикует [релизы](https://github.com/jtprogru/hugo-mishka/releases). Блог по-прежнему фиксирует проверенный коммит в Git-подмодуле. Перед обновлением загляни в [CHANGELOG.md](./CHANGELOG.md).
 
 ## Лицензия
 

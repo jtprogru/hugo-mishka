@@ -1,0 +1,56 @@
+name: GitHub Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish the tagged commit from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          commit=$(git rev-parse --verify "$GITHUB_REF^{commit}")
+          test "$commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main || {
+            status=$?
+            if (( status != 1 )); then exit "$status"; fi
+            echo "::notice::$tag is not on main; skipping release"
+            exit 0
+          }
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+
+          # Keep the annotation's Markdown, but not the tag signature.
+          notes=$(git for-each-ref --format='%(contents)' "$GITHUB_REF")
+          signature=$(git for-each-ref --format='%(contents:signature)' "$GITHUB_REF")
+          notes=${notes%"$signature"}
+          notes=${notes%$'\n'}
+          if [[ $notes != *'**Лицензия:**'* ]]; then
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag"
+            notes="${notes:-Mishka $tag}
+
+          \`\`\`sh
+          hugo mod get github.com/$GITHUB_REPOSITORY@$tag
+          \`\`\`
+
+          **Лицензия:** тема и стили — PolyForm Noncommercial 1.0.0 (для некоммерческого использования). Шрифты — SIL OFL 1.1.
+
+          [Документация]($url/README.md) · [История изменений]($url/CHANGELOG.md)"
+          fi
+          gh release create "$tag" --verify-tag --target main --title "$tag" --notes "$notes"
