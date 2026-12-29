@@ -65,19 +65,19 @@ menu:
   main:
     - identifier: posts
       name: "Посты"
-      url: "/posts/"
+      pageRef: /posts
       weight: 10
     - identifier: tags
       name: "Теги"
-      url: "/tags/"
+      pageRef: /tags
       weight: 20
     - identifier: projects
       name: "Проекты"
-      url: "/projects/"
+      pageRef: /projects
       weight: 25
     - identifier: search
       name: "Поиск"
-      url: "/search/"
+      pageRef: /search
       weight: 30
 
 params:

@@ -25,7 +25,7 @@
   {{- if gt $paginator.TotalPages 1 }}
   <nav class="pagination" aria-label="Пагинация">
     {{- if $paginator.HasPrev }}<a class="pagination__prev" href="{{ $paginator.Prev.URL }}" rel="prev">← Назад</a>{{ end }}
-    <span class="pagination__pos">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+    <span class="pagination__pos" aria-current="page">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
     {{- if $paginator.HasNext }}<a class="pagination__next" href="{{ $paginator.Next.URL }}" rel="next">Вперёд →</a>{{ end }}
   </nav>
   {{- end }}

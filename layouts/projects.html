@@ -48,11 +48,11 @@
 
     {{- if gt (len $langs) 1 }}
     <div class="projects-filters" role="group" aria-label="{{ i18n "projects_filter_label" | default "Фильтр по языку" }}">
-      <button type="button" class="projects-filter is-active" data-filter="all">
+      <button type="button" class="projects-filter is-active" aria-pressed="true" data-filter="all">
         {{ i18n "projects_filter_all" | default "Все" }}
       </button>
       {{- range $langs }}
-      <button type="button" class="projects-filter" data-filter="{{ . | urlize }}">{{ . }}</button>
+      <button type="button" class="projects-filter" aria-pressed="false" data-filter="{{ . | urlize }}">{{ . }}</button>
       {{- end }}
     </div>
     {{- end }}
@@ -96,7 +96,10 @@
         chips.forEach(function (chip) {
           chip.addEventListener('click', function () {
             var f = chip.getAttribute('data-filter');
-            chips.forEach(function (c) { c.classList.toggle('is-active', c === chip); });
+            chips.forEach(function (c) {
+              c.classList.toggle('is-active', c === chip);
+              c.setAttribute('aria-pressed', c === chip);
+            });
             cards.forEach(function (card) {
               var lang = card.getAttribute('data-lang') || '';
               card.hidden = (f !== 'all' && lang !== f);
