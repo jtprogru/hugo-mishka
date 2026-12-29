@@ -74,6 +74,21 @@ before(async () => {
 `);
   build('/blog/', { HUGO_PARAMS_MATHRENDERER: 'katex', HUGO_PARAMS_PROFILEMODE_IMAGEWIDTH: '150',
     HUGO_PARAMS_PROFILEMODE_IMAGEHEIGHT: '150' }, '--config', 'identity.yaml', '--minify');
+  const jpeg = fs.readFileSync(path.join(site, 'content/posts/avif-demo/cover.jpg'));
+  put('assets/covers/shared.jpg', jpeg);
+  put('covers/posts/bundle/cover.jpg', jpeg);
+  put('covers/posts/bundle/a-cover.jpg', jpeg); // частичное совпадение не является ресурсом обложки
+  put('covers/posts/vector/cover.svg', svg);
+  put('covers/posts/vector/cover.jpg', jpeg);
+  for (const [slug, image, flags] of [
+    ['bundle', 'cover.jpg'], ['shared', 'shared.jpg'], ['static', '/images/avatar.svg'],
+    ['remote', 'https://example.net/cover.png'], ['vector', 'cover.svg'],
+    ['hidden', 'shared.jpg', 'hidden: true'], ['no-list', 'shared.jpg', 'hiddenInList: true'],
+    ['no-single', 'shared.jpg', 'hiddenInSingle: true']
+  ]) {
+    put(`covers/posts/${slug}/index.md`, `---\ntitle: ${slug}\ndate: 2026-03-05\ncover:\n  image: ${image}\n  ${flags || ''}\n---\nContent`);
+  }
+  build('/covers/', { HUGO_PARAMS_PROFILEMODE_LATESTPOSTSCOUNT: '10' }, '--contentDir', 'covers', '--minify');
   browser = await chromium.launch();
 });
 
@@ -200,6 +215,72 @@ test('MSH-08: один запрос, очистка во время загруз
   await input.fill('Mishka');
   await page.locator('.search-result').first().waitFor();
   assert.equal(requests, 1);
+});
+
+test('MSH-17: видимость и источники обложек на главной, в списке и статье', async t => {
+  const page = await open(t, '/covers/');
+  for (const [url, type] of [['/covers/', 'lp-card'], ['/covers/posts/', 'post-card']]) {
+    await page.goto(url);
+    const cards = page.locator(`.${type}`);
+    assert.equal(await cards.count(), 8);
+    for (const card of await cards.all()) {
+      const slug = (await card.locator(`.${type}__title`).textContent()).trim();
+      const img = card.locator('img');
+      if (['hidden', 'no-list'].includes(slug)) { assert.equal(await img.count(), 0, slug); continue; }
+      const src = await img.getAttribute('src');
+      if (slug === 'remote') assert.equal(src, 'https://example.net/cover.png');
+      else assert.ok(src.startsWith('/covers/') && (await page.request.get(src)).ok(), src);
+    }
+  }
+  for (const slug of ['hidden', 'no-single', 'no-list', 'remote', 'static', 'vector', 'shared']) {
+    await page.goto(`/covers/posts/${slug}/`);
+    const shown = !['hidden', 'no-single'].includes(slug);
+    assert.equal(await page.locator('.post-cover img').count(), Number(shown), slug);
+    assert.equal(await page.locator('link[as=image]').count(), Number(['no-list', 'shared'].includes(slug)), slug);
+  }
+});
+
+test('MSH-17: preload и picture запрашивают один вариант обложки', async t => {
+  const page = await open(t, '/start.html');
+  const images = [];
+  page.on('request', req => { if (req.resourceType() === 'image' && req.url().includes('/bundle/')) images.push(req.url()); });
+  await page.goto('/covers/posts/bundle/');
+  const preload = page.locator('link[as=image]');
+  const source = page.locator('.post-cover source[type="image/webp"]');
+  assert.equal(await preload.getAttribute('imagesrcset'), await source.getAttribute('srcset'));
+  assert.equal(await preload.getAttribute('imagesizes'), await source.getAttribute('sizes'));
+  const img = page.locator('.post-cover img');
+  assert.deepEqual(images, [await img.evaluate(el => el.currentSrc)]);
+  assert.ok(!images[0].includes('a-cover'));
+  assert.equal(await img.getAttribute('width'), '1600');
+  assert.equal(await page.locator('[property="og:image:width"]').getAttribute('content'), '1200');
+});
+
+test('MSH-17: RSS публикует реальные адреса, размеры и типы', async t => {
+  const page = await open(t, '/start.html');
+  const items = await page.evaluate(async () => {
+    const xml = new DOMParser().parseFromString(await (await fetch('/covers/index.xml')).text(), 'text/xml');
+    return Object.fromEntries([...xml.querySelectorAll('item')].map(item => {
+      const enclosure = item.querySelector('enclosure');
+      return [item.querySelector('title').textContent, {
+        thumbnail: item.getElementsByTagNameNS('*', 'thumbnail')[0]?.getAttribute('url'),
+        url: enclosure?.getAttribute('url'), type: enclosure?.getAttribute('type'), length: enclosure?.getAttribute('length')
+      }];
+    }));
+  });
+  assert.equal(items.hidden.thumbnail, undefined);
+  assert.equal(items.remote.thumbnail, 'https://example.net/cover.png');
+  assert.equal(items.remote.url, undefined);
+  assert.ok(items.static.thumbnail.startsWith(origin + '/covers/images/avatar.svg'));
+  for (const key of ['bundle', 'vector', 'shared']) {
+    const item = items[key];
+    assert.equal(item.url, item.thumbnail);
+    assert.ok(item.url.startsWith(origin + '/covers/'));
+    const response = await page.request.get(item.url);
+    assert.ok(response.ok());
+    assert.equal(Number(item.length), (await response.body()).length);
+    assert.equal(item.type, key === 'vector' ? 'image/svg+xml' : 'image/jpeg');
+  }
 });
 
 test('MSH-06: шрифты и ресурсы сайта не выходят за пределы baseURL', async t => {

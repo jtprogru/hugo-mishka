@@ -1,172 +1,27 @@
-{{- /* Cover-картинка поста.
-       Порядок резолва image (как в PaperMod):
-       1. Если файл лежит в page-bundle (рядом с index.md) — используем Resource.
-       2. Если cover.relative = true — считаем путь относительным от поста.
-       3. Иначе (по умолчанию) — считаем что путь от корня сайта (`/`), т.е. файл в static/.
-       4. Абсолютные URL (http/https/начинается с /) — без изменений.
-
-       Видимостью управляет:
-       - .Params.cover.hidden                          — скрыть везде
-       - .Params.cover.hiddenInSingle / site.Params... — скрыть только в single
-       - .Params.cover.hiddenInList   / site.Params... — скрыть в list
-
-       Параметры partial:
-       - context  — текущая Page
-       - location — "single" | "list" (по умолчанию single) */ -}}
-{{- $ctx := .context -}}
-{{- $location := .location | default "single" -}}
-{{- $cover := $ctx.Params.cover -}}
-{{- $img := "" -}}
-{{- $hidden := false -}}
-
-{{- with $cover -}}
-  {{- $img = .image -}}
-  {{- $hidden = .hidden -}}
-  {{- if eq $location "single" -}}
-    {{- $hidden = or $hidden .hiddenInSingle (eq site.Params.cover.hiddenInSingle true) -}}
-  {{- else if eq $location "list" -}}
-    {{- $hidden = or $hidden .hiddenInList (eq site.Params.cover.hiddenInList true) -}}
+{{- $page := .context -}}
+{{- $cover := partialCached "cover.html" $page $page.RelPermalink -}}
+{{- if index $cover (.location | default "single") -}}
+  {{- $params := $page.Params.cover -}}
+  {{- $alt := $params.alt | default $params.caption | default $page.Title -}}
+  {{- $picture := dict -}}
+  {{- $src := $cover.src -}}
+  {{- $wide := and $cover.resource (not $cover.raster) -}}
+  {{- if $cover.raster -}}
+    {{- $picture = partialCached "cover_picture.html" $cover.resource $cover.src -}}
+    {{- $src = $picture.image.RelPermalink -}}
+    {{- /* Не обрезаем подписи по краям широких обложек. */ -}}
+    {{- $wide = ge (div (float $picture.image.Width) (float $picture.image.Height)) 1.8 -}}
   {{- end -}}
-{{- end -}}
-
-{{- if and $img (not $hidden) -}}
-  {{- $alt := $cover.alt | default $cover.caption | default $ctx.Title -}}
-  {{- $caption := $cover.caption -}}
-  {{- $relative := $cover.relative | default false -}}
-  {{- $linkFullImages := $cover.linkFullImages | default false -}}
-
-  {{- /* 1) Page-bundle resource (preferred — relative cover.image like
-            "cover.png" living next to index.md) */ -}}
-  {{- $res := $ctx.Resources.GetMatch (printf "*%s*" $img) -}}
-
-  {{- /* 2) Global assets/covers/<name> — shared topical covers
-            (e.g. cover.image: howto.png references assets/covers/howto.png).
-            We try this before falling back to static/, because assets-resources
-            can be resized + transcoded to WebP and emitted with srcset. */ -}}
-  {{- if not $res -}}
-    {{- with resources.Get (printf "covers/%s" $img) -}}{{ $res = . }}{{- end -}}
-  {{- end -}}
-
-  {{- if $res -}}
-    {{- $isRaster := in (slice "image/jpeg" "image/png" "image/webp") $res.MediaType.Type -}}
-    {{- $orig := $res -}}
-    {{- $webp := "" -}}
-    {{- $srcsetWebp := "" -}}
-    {{- $srcsetOrig := "" -}}
-    {{- if $isRaster -}}
-      {{- /* 2304 — верхняя граница: обложка занимает до 1152 CSS-px, на retina
-              это ровно 2× = 2304. С прежним лимитом 1600 браузер растягивал
-              картинку почти в полтора раза, и тонкий текст концепт-обложек
-              выходил мыльным. Исходник у́же лимита (концепт-обложки в 2100px,
-              категорийные в 1200px) не апскейлится: верхний вариант равен его
-              собственной ширине. */ -}}
-      {{- $maxW := 2304 -}}
-      {{- if gt $orig.Width $maxW -}}{{ $orig = $res.Resize (printf "%dx" $maxW) }}{{ end -}}
-      {{- $webp = $orig.Resize (printf "%dx webp q85" $orig.Width) -}}
-
-      {{- /* Responsive srcset: 480w / 800w / 1200w / 1600w / 2304w (capped at $orig.Width).
-              We only generate entries whose width is <= the original to avoid
-              upscaling. WebP entries are independent from the original-format
-              ones so the browser can pick best by both size and format. */ -}}
-      {{- $widths := slice -}}
-      {{- range slice 480 800 1200 1600 2304 -}}
-        {{- if le . $orig.Width -}}{{ $widths = $widths | append . }}{{- end -}}
-      {{- end -}}
-      {{- $widths = $widths | append $orig.Width | uniq -}}
-
-      {{- $webpEntries := slice -}}
-      {{- $origEntries := slice -}}
-      {{- range $widths -}}
-        {{- $w := . -}}
-        {{- $variant := $orig.Resize (printf "%dx q85" $w) -}}
-        {{- $variantWebp := $orig.Resize (printf "%dx webp q85" $w) -}}
-        {{- $origEntries = $origEntries | append (printf "%s %dw" $variant.RelPermalink $w) -}}
-        {{- $webpEntries = $webpEntries | append (printf "%s %dw" $variantWebp.RelPermalink $w) -}}
-      {{- end -}}
-      {{- $srcsetOrig = delimit $origEntries ", " -}}
-      {{- $srcsetWebp = delimit $webpEntries ", " -}}
-    {{- end -}}
-    {{- /* Широкоформатные обложки (концепт-обложки блога 1050×480, ≈2.19:1)
-            нельзя кропать: у них по краям значимые элементы — заголовок
-            сверху, подпись канала снизу. Общий пиксельный max-height срезал
-            их на широком экране, поэтому помечаем такие классом и снимаем
-            ограничение в CSS. Порог 1.8 — всё, что шире 16:9.
-            Для векторных обложек размеров нет, но в этом блоге SVG-обложка
-            всегда рисуется в широком концепт-формате. */ -}}
-    {{- $wide := not $isRaster -}}
-    {{- if and $isRaster (gt $orig.Height 0) -}}
-      {{- if ge (div (float $orig.Width) (float $orig.Height)) 1.8 -}}{{ $wide = true }}{{- end -}}
-    {{- end -}}
-    {{- /* Растровый двойник векторной обложки — для тех, кто не умеет SVG.
-            На странице по-прежнему отдаётся вектор: он легче и чётче. Но в
-            Telegram Instant View <img> с .svg просто не отрисовывается, и
-            обложка у поста пропадает. Кладём URL растра в data-png, IV-шаблон
-            подменяет им src (см. plans/instant-view-telegram-v3.template).
-            Для читателя это атрибут, а не лишний запрос.
-
-            Растр рисует `make cover-rasterize`, он же сосед с тем же stem'ом.
-            Ровно такой же поиск живёт в cover_og_image.html — если меняешь
-            правила резолва, правь оба места. Здесь намеренно НЕ используется
-            сам cover_og_image.html: у него есть фолбэк на дефолтную обложку
-            сайта, и пост без растрового соседа получил бы в data-png чужую
-            картинку. 1200px и q85 те же, что в OG, поэтому Hugo отдаёт уже
-            посчитанный ресурс, а не рисует второй. */ -}}
-    {{- $coverRaster := "" -}}
-    {{- if not $isRaster -}}
-      {{- $stem := strings.TrimSuffix (path.Ext $img) $img -}}
-      {{- range slice "png" "jpg" -}}
-        {{- if not $coverRaster -}}
-          {{- $cand := printf "%s.%s" $stem . -}}
-          {{- with $ctx.Resources.GetMatch $cand }}{{ $coverRaster = . }}{{ end -}}
-          {{- if not $coverRaster -}}
-            {{- with resources.Get (printf "covers/%s" $cand) }}{{ $coverRaster = . }}{{ end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-      {{- with $coverRaster -}}
-        {{- if gt .Width 1200 }}{{ $coverRaster = .Resize "1200x q85" }}{{ end -}}
-      {{- end -}}
-    {{- end -}}
-    <figure class="post-cover{{ if $wide }} post-cover--wide{{ end }}"{{ with $coverRaster }} data-png="{{ .Permalink }}"{{ end }}>
-      {{- if $linkFullImages }}<a href="{{ $res.RelPermalink }}" target="_blank" rel="noopener noreferrer">{{- end }}
-      <picture>
-        {{- /* Обложка идёт во всю ширину `.container` (--container-width 1200
-                минус боковые padding'и), а не в колонку контента. Старое
-                `sizes` обещало 800px, и браузер тянул 800w-вариант на 1152px
-                бокс — обложка выводилась мыльной. */ -}}
-        {{- if $srcsetWebp }}<source srcset="{{ $srcsetWebp }}" sizes="(min-width: 1200px) 1152px, 100vw" type="image/webp">{{ else if $webp }}<source srcset="{{ $webp.RelPermalink }}" type="image/webp">{{ end }}
-        {{- if $srcsetOrig }}<source srcset="{{ $srcsetOrig }}" sizes="(min-width: 1200px) 1152px, 100vw" type="{{ $orig.MediaType.Type }}">{{ end }}
-        <img loading="eager" decoding="async"
-             src="{{ $orig.RelPermalink }}"
-             alt="{{ $alt }}"
-             {{- if $isRaster }} width="{{ $orig.Width }}" height="{{ $orig.Height }}"{{ end }}>
-      </picture>
-      {{- if $linkFullImages }}</a>{{- end }}
-      {{- with $caption }}<figcaption>{{ . | $ctx.RenderString }}</figcaption>{{ end -}}
-    </figure>
-  {{- else -}}
-    {{- /* 2) Внешний URL / абсолютный путь / relative */ -}}
-    {{- $href := $img -}}
-    {{- if or (strings.HasPrefix $img "http://") (strings.HasPrefix $img "https://") (strings.HasPrefix $img "/") -}}
-      {{- /* как есть */ -}}
-    {{- else if $relative -}}
-      {{- $href = printf "%s%s" $ctx.RelPermalink $img -}}
-    {{- else -}}
-      {{- /* PaperMod-семантика: путь от корня сайта (static/) */ -}}
-      {{- $href = printf "/%s" $img -}}
-    {{- end -}}
-    {{- /* Cache-bust для static-обложек — тот же helper, что и в
-           cover_og_image.html. Нужен, чтобы XPath-правила IV-шаблона
-           забирали URL с `?v=<mtime>` и обходили залипший кеш
-           Telegram-овского image-proxy. */ -}}
-    {{- $href = printf "%s%s" $href (partial "static_cache_bust.html" $img) -}}
-    <figure class="post-cover">
-      {{- if $linkFullImages }}<a href="{{ $href | safeURL }}" target="_blank" rel="noopener noreferrer">{{- end }}
-      <img loading="eager" decoding="async"
-           src="{{ $href | safeURL }}"
-           alt="{{ $alt }}">
-      {{- if $linkFullImages }}</a>{{- end }}
-      {{- with $caption }}<figcaption>{{ . | $ctx.RenderString }}</figcaption>{{ end -}}
-    </figure>
-  {{- end -}}
+  <figure class="post-cover{{ if $wide }} post-cover--wide{{ end }}"{{ with $cover.preview }} data-png="{{ .Permalink }}"{{ end }}>
+    {{- if $params.linkFullImages }}<a href="{{ $cover.src }}" target="_blank" rel="noopener noreferrer">{{ end }}
+    <picture>
+      {{- with $picture }}
+      <source srcset="{{ .webp }}" sizes="{{ .sizes }}" type="image/webp">
+      <source srcset="{{ .original }}" sizes="{{ .sizes }}" type="{{ .image.MediaType.Type }}">
+      {{- end }}
+      <img loading="eager" decoding="async" src="{{ $src }}" alt="{{ $alt }}"{{ with $picture.image }} width="{{ .Width }}" height="{{ .Height }}"{{ end }}>
+    </picture>
+    {{- if $params.linkFullImages }}</a>{{ end }}
+    {{- with $params.caption }}<figcaption>{{ . | $page.RenderString }}</figcaption>{{ end -}}
+  </figure>
 {{- end -}}

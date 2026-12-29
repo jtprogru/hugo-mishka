@@ -26,28 +26,11 @@
   <h2 class="section-title">Свежие посты</h2>
   <div class="latest-posts__grid">
     {{- range . }}
-    {{- $cover := .Params.cover.image -}}
-    {{- $coverURL := "" -}}
-    {{- if $cover }}
-      {{- $res := (.Resources.ByType "image").GetMatch (printf "*%s*" $cover) -}}
-      {{- if not $res -}}
-        {{- with resources.Get (printf "covers/%s" $cover) -}}{{ $res = . }}{{- end -}}
-      {{- end -}}
-      {{- if $res -}}
-        {{- $isRaster := and $res.MediaType (in (slice "image/jpeg" "image/png" "image/webp") $res.MediaType.Type) -}}
-        {{- if $isRaster -}}
-          {{- $coverURL = ($res.Fill "168x168 webp q85").RelPermalink -}}
-        {{- else -}}
-          {{- $coverURL = $res.RelPermalink -}}
-        {{- end -}}
-      {{- else if or (strings.HasPrefix $cover "http://") (strings.HasPrefix $cover "https://") (strings.HasPrefix $cover "/") -}}
-        {{- $coverURL = $cover -}}
-      {{- else -}}
-        {{- $coverURL = printf "/%s" $cover -}}
-      {{- end -}}
-    {{- end -}}
+    {{- $cover := partialCached "cover.html" . .RelPermalink -}}
     <article class="lp-card{{ if .Params.pinned }} lp-card--pinned{{ end }}">
-      {{- if $coverURL }}
+      {{- if $cover.list }}
+      {{- $coverURL := $cover.src -}}
+      {{- if $cover.raster }}{{ $coverURL = ($cover.resource.Fill "168x168 webp q85").RelPermalink }}{{ end -}}
       <img class="lp-card__cover"
            src="{{ $coverURL }}"
            alt="{{ .Title | plainify }}"

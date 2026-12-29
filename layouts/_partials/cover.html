@@ -1,0 +1,52 @@
+{{- /* Один источник для статьи, карточек, соцсетей и RSS. Ищем точный путь,
+       а растровый двойник SVG берём только из того же каталога. */ -}}
+{{- $result := dict -}}
+{{- $c := .Params.cover -}}
+{{- $defaults := site.Params.cover -}}
+{{- if and $c.image (not $c.hidden) (not $defaults.hidden) -}}
+  {{- $path := $c.image -}}
+  {{- $url := urls.Parse $path -}}
+  {{- $res := false -}}
+  {{- $bundle := false -}}
+  {{- $dir := "covers" -}}
+  {{- $src := $path -}}
+  {{- if not (or $url.IsAbs $url.Host) -}}
+    {{- if not (hasPrefix $path "/") -}}
+      {{- $res = .Resources.Get $path -}}
+      {{- if $res -}}
+        {{- $bundle = true -}}
+      {{- else -}}
+        {{- $res = resources.Get (path.Join $dir $path) -}}
+        {{- if not $res -}}
+          {{- $dir = "" -}}
+          {{- $res = resources.Get $path -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $res (eq $res.ResourceType "image") -}}
+      {{- $src = $res.RelPermalink -}}
+    {{- else -}}
+      {{- $res = false -}}
+      {{- if and $c.relative (not (hasPrefix $path "/")) -}}
+        {{- $src = printf "%s%s" .RelPermalink $path -}}
+      {{- else -}}
+        {{- $src = printf "%s%s" (partial "site_url.html" $path) (partial "static_cache_bust.html" $path) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $raster := and $res (in (slice "image/jpeg" "image/png" "image/webp") $res.MediaType.Type) -}}
+  {{- $preview := false -}}
+  {{- if and $res (not $raster) -}}
+    {{- $stem := strings.TrimSuffix (path.Ext $path) $path -}}
+    {{- range slice ".png" ".jpg" ".webp" -}}
+      {{- $candidate := print $stem . -}}
+      {{- if $bundle }}{{ $preview = $.Resources.Get $candidate }}{{ else }}{{ $preview = resources.Get (path.Join $dir $candidate) }}{{ end -}}
+      {{- if $preview }}{{ break }}{{ end -}}
+    {{- end -}}
+    {{- if and $preview (gt $preview.Width 1200) }}{{ $preview = $preview.Resize "1200x q85" }}{{ end -}}
+  {{- end -}}
+  {{- $result = dict "src" $src "resource" $res "raster" $raster "preview" $preview
+      "single" (not (or $c.hiddenInSingle $defaults.hiddenInSingle))
+      "list" (not (or $c.hiddenInList $defaults.hiddenInList)) -}}
+{{- end -}}
+{{- return $result -}}

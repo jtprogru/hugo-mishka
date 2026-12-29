@@ -47,12 +47,7 @@
     <atom:link href="{{ .Permalink }}" rel="self" type="application/rss+xml" />
 
     {{- range $pages }}
-    {{- $cover := "" -}}
-    {{- with .Params.cover -}}
-      {{- with .image -}}
-        {{- $cover = . | absURL -}}
-      {{- end -}}
-    {{- end -}}
+    {{- $cover := partialCached "cover.html" . .RelPermalink -}}
     <item>
       <title>{{ .Title }}</title>
       <link>{{ .Permalink }}</link>
@@ -69,9 +64,11 @@
       <category domain="category">{{ .LinkTitle }}</category>
       {{- end }}
 
-      {{- with $cover }}
-      <enclosure url="{{ . }}" type="image/jpeg" length="0" />
-      <media:thumbnail url="{{ . }}" />
+      {{- with $cover.resource }}
+      <enclosure url="{{ .Permalink }}" type="{{ .MediaType.Type }}" length="{{ len .Content }}" />
+      {{- end }}
+      {{- with $cover.src }}
+      <media:thumbnail url="{{ . | absURL }}" />
       {{- end }}
 
       {{- /* description и content:encoded оба в CDATA: иначе HTML-сущности

@@ -1,0 +1,15 @@
+{{- /* Один набор вариантов для preload и picture. 2304px = 2× ширина контейнера. */ -}}
+{{- $image := . -}}
+{{- if gt $image.Width 2304 }}{{ $image = $image.Resize "2304x" }}{{ end -}}
+{{- $original := slice -}}
+{{- $webp := slice -}}
+{{- range uniq (slice 480 800 1200 1600 $image.Width) -}}
+  {{- if le . $image.Width -}}
+    {{- $v := $image.Resize (printf "%dx q85" .) -}}
+    {{- $w := $image.Resize (printf "%dx webp q85" .) -}}
+    {{- $original = $original | append (printf "%s %dw" $v.RelPermalink .) -}}
+    {{- $webp = $webp | append (printf "%s %dw" $w.RelPermalink .) -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "image" $image "original" (delimit $original ", ") "webp" (delimit $webp ", ")
+    "sizes" "(min-width: 1200px) 1152px, 100vw") -}}
