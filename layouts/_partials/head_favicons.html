@@ -28,17 +28,17 @@
     {{- with .sizes }}{{ $attrs = printf `%s sizes="%s"` $attrs . }}{{ end -}}
 
     {{- if and .light .dark -}}
-<link {{ $attrs | safeHTMLAttr }} href="{{ .light | relURL }}" media="(prefers-color-scheme: light)" data-icon-scheme="light" data-icon-media="(prefers-color-scheme: light)">
-<link {{ $attrs | safeHTMLAttr }} href="{{ .dark | relURL }}" media="(prefers-color-scheme: dark)" data-icon-scheme="dark" data-icon-media="(prefers-color-scheme: dark)">
+<link {{ $attrs | safeHTMLAttr }} href="{{ partial "site_url.html" .light }}" media="(prefers-color-scheme: light)" data-icon-scheme="light" data-icon-media="(prefers-color-scheme: light)">
+<link {{ $attrs | safeHTMLAttr }} href="{{ partial "site_url.html" .dark }}" media="(prefers-color-scheme: dark)" data-icon-scheme="dark" data-icon-media="(prefers-color-scheme: dark)">
     {{- else -}}
       {{- /* Задан только тёмный вариант — считаем его единственным: сайт,
              который положил одну иконку, не должен остаться без иконки. */ -}}
       {{- with or .light .dark -}}
-<link {{ $attrs | safeHTMLAttr }} href="{{ . | relURL }}">
+<link {{ $attrs | safeHTMLAttr }} href="{{ partial "site_url.html" . }}">
       {{- end -}}
     {{- end -}}
   {{- end -}}
 
-  {{- with .apple_touch_icon }}<link rel="apple-touch-icon" href="{{ . | relURL }}">{{ end -}}
-  {{- with .safari_pinned_tab }}<link rel="mask-icon" href="{{ . | relURL }}" color="{{ site.Params.assets.safari_pinned_tab_color | default "#0b7285" }}">{{ end -}}
+  {{- with .apple_touch_icon }}<link rel="apple-touch-icon" href="{{ partial "site_url.html" . }}">{{ end -}}
+  {{- with .safari_pinned_tab }}<link rel="mask-icon" href="{{ partial "site_url.html" . }}" color="{{ site.Params.assets.safari_pinned_tab_color | default "#0b7285" }}">{{ end -}}
 {{- end -}}

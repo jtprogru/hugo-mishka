@@ -1,0 +1,7 @@
+{{- /* Пути из настроек темы (включая /images/…) считаем от baseURL.
+       Не добавляем префикс повторно или к сетевому пути //host/… */ -}}
+{{- $path := . -}}
+{{- if and (hasPrefix $path "/") (not (hasPrefix $path "//")) (not (hasPrefix $path (relURL ""))) -}}
+  {{- $path = strings.TrimPrefix "/" $path -}}
+{{- end -}}
+{{- return (relURL $path) -}}

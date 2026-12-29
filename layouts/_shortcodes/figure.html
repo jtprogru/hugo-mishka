@@ -1,6 +1,7 @@
 {{- /* Расширенная figure: ссылка-обёртка, alt, caption, attribution. Похоже на встроенный, но с нашей разметкой.
        {{< figure src="..." alt="..." caption="..." attr="..." attrlink="..." >}} */ -}}
 {{- $src := .Get "src" -}}
+{{- if hasPrefix $src "/" }}{{ $src = partial "site_url.html" $src }}{{ end -}}
 {{- $alt := .Get "alt" | default (.Get "caption") -}}
 {{- $caption := .Get "caption" -}}
 {{- $attr := .Get "attr" -}}

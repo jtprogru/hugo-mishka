@@ -33,7 +33,7 @@
   </div>
   {{- with $moreLink }}
   <p class="projects__more">
-    <a class="projects__more-link" href="{{ . | relURL }}">
+    <a class="projects__more-link" href="{{ partial "site_url.html" . }}">
       {{ i18n "projects_more" | default "Все проекты" }} →
     </a>
   </p>

@@ -5,7 +5,7 @@
   {{- $external := not (strings.HasPrefix .url "/") -}}
   <li>
     <a class="social-icons__item"
-       href="{{ .url }}"
+       href="{{ if $external }}{{ .url }}{{ else }}{{ partial "site_url.html" .url }}{{ end }}"
        aria-label="{{ .name }}"
        {{ if $external }}target="_blank" rel="noopener noreferrer"{{ end }}>
       {{ partial "svg.html" (dict "name" .name "size" 22 "label" .name "class" "icon social-icons__svg") }}

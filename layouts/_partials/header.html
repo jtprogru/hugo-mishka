@@ -14,7 +14,7 @@
         {{- $h := .iconHeight | default 32 | int -}}
         {{- with .icon | default .iconDark -}}
         <img class="header__logo-icon{{ with $iconDark }} header__logo-icon--light{{ end }}"
-             src="{{ . | relURL }}"
+             src="{{ partial "site_url.html" . }}"
              alt=""
              width="{{ $w }}" height="{{ $h }}"
              style="width: {{ $w }}px; height: {{ $h }}px"
@@ -22,7 +22,7 @@
         {{- end -}}
         {{- with $iconDark -}}
         <img class="header__logo-icon header__logo-icon--dark"
-             src="{{ . | relURL }}"
+             src="{{ partial "site_url.html" . }}"
              alt=""
              width="{{ $w }}" height="{{ $h }}"
              style="width: {{ $w }}px; height: {{ $h }}px"

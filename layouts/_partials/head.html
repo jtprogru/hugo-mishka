@@ -19,10 +19,10 @@
        навигация, заголовки): без preload он подгружался поздно и swap реформатировал
        шапку, толкая контент вниз (CLS). Italic и моноширинный остаются ленивыми:
        курсив живёт внутри прозы, код — ниже первого экрана. */ -}}
-<link rel="preload" href="{{ "/fonts/ibm-plex-sans/ibm-plex-sans-400n-cyrillic.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ "/fonts/ibm-plex-sans/ibm-plex-sans-400n-latin.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ "/fonts/ibm-plex-sans/ibm-plex-sans-700n-cyrillic.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{ "/fonts/ibm-plex-sans/ibm-plex-sans-700n-latin.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{- $fonts := "fonts/" | relURL -}}
+{{- range slice "400n-cyrillic" "400n-latin" "700n-cyrillic" "700n-latin" }}
+<link rel="preload" href="{{ $fonts }}ibm-plex-sans/ibm-plex-sans-{{ . }}.woff2" as="font" type="font/woff2" crossorigin>
+{{- end }}
 
 {{- /* Favicons — с опциональными вариантами под тёмный интерфейс */ -}}
 {{- partial "head_favicons.html" . }}
@@ -72,7 +72,7 @@
 {{- end -}}
 {{- $critical := $criticalResources | resources.Concat "css/mishka-critical.css" -}}
 {{- if hugo.IsProduction -}}{{- $critical = $critical | minify -}}{{- end -}}
-<style>{{ $critical.Content | safeCSS }}</style>
+<style>{{ replace $critical.Content "/fonts/" $fonts | safeCSS }}</style>
 
 {{- $nonCritical := slice -}}
 {{- range slice "css/vendor/mishka-ds/components.css" "css/vendor/mishka-ds/chroma.css" "css/vendor/mishka-ds/print-web.css" -}}

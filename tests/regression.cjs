@@ -202,6 +202,30 @@ test('MSH-08: один запрос, очистка во время загруз
   assert.equal(requests, 1);
 });
 
+test('MSH-06: шрифты и ресурсы сайта не выходят за пределы baseURL', async t => {
+  const page = await open(t, '/start.html');
+  const fonts = new Set();
+  page.on('response', r => {
+    if (r.url().endsWith('.woff2') && r.ok()) fonts.add(new URL(r.url()).pathname);
+  });
+  for (const prefix of ['/', '/blog/']) {
+    fonts.clear();
+    await page.goto(prefix + 'posts/all-shortcodes/');
+    await page.evaluate(() => document.fonts.ready);
+    const preload = await page.locator('link[as=font]').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')));
+    assert.equal(preload.length, 4);
+    assert.ok(preload.every(url => fonts.has(url)));
+    assert.ok([...fonts].every(url => url.startsWith(prefix + 'fonts/')));
+    assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'), prefix + 'manifest.json');
+    await page.goto(prefix);
+    for (const img of await page.locator('.profile__avatar, .header__logo-icon:visible').all()) {
+      assert.equal(await img.getAttribute('src'), prefix + 'images/avatar.svg');
+    }
+    assert.equal(await page.locator('.projects__more-link').getAttribute('href'), prefix + 'projects/');
+    assert.equal(await page.locator('.social-icons a[aria-label=rss]').first().getAttribute('href'), prefix + 'index.xml');
+  }
+});
+
 test('MSH-05: изоляция кешей и навигация без сети', async t => {
   const page = await browser.newPage({ baseURL: origin });
   t.after(() => page.context().close());
