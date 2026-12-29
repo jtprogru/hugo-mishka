@@ -202,6 +202,17 @@ test('MSH-10: точные пути в bundle, внешние и абсолют�
   await page.locator('.post-figure picture source[type="image/webp"] + img[width][height]').waitFor({ state: 'attached' });
 });
 
+test('Версии скриптов и стилей с CDN совпадают с локальными пакетами тестов', () => {
+  const versions = require('./package.json').devDependencies;
+  for (const [prefix, renderer] of [['/', 'mathjax'], ['/blog/', 'katex']]) {
+    const html = fs.readFileSync(path.join(root, prefix, 'posts/diagrams-and-math/index.html'), 'utf8');
+    const urls = [...html.matchAll(/cdn\.jsdelivr\.net\/npm\/(mermaid|katex|mathjax)@([^/]+)\//g)];
+    assert.deepEqual(urls.map(m => m[1]).sort(), renderer === 'katex'
+      ? ['katex', 'katex', 'katex', 'mermaid'] : ['mathjax', 'mermaid']);
+    for (const [, name, version] of urls) assert.equal(version, versions[name], name);
+  }
+});
+
 for (const [prefix, math] of [['/', 'mjx-container'], ['/blog/', '.katex']]) {
   test(`MSH-11: матрица, inline и цены (${math})`, async t => {
     const page = await open(t, prefix + 'posts/diagrams-and-math/');

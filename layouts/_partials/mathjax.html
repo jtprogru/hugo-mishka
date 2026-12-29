@@ -2,7 +2,7 @@
        Подключается из math.html (диспетчер) при mathRenderer == "mathjax".
        Не вызывай напрямую — используй math.html. */ -}}
 
-{{- $src := site.Params.mathjaxSrc | default "https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js" -}}
+{{- $src := site.Params.mathjaxSrc | default "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js" -}}
 <script>
   window.MathJax = {
     tex: {
