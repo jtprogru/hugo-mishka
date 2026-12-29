@@ -136,7 +136,7 @@ params:
   # Telegram-канал для IV-метатега te:channel (опционально).
   telegramChannel: "@hugo_mishka_demo"
 
-  # Git-commit в футере (BRANDING §6). Можно задать вручную через
+  # Git-commit в футере. Можно задать вручную через
   # params.commit или через env-переменную HUGO_COMMIT (приоритет у env).
   # commitURL — printf-шаблон с %s, в который подставляется SHA.
   # В CI: HUGO_COMMIT=$(git rev-parse --short HEAD) hugo --minify

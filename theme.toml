@@ -1,7 +1,7 @@
 name = "Mishka"
 license = "PolyForm-Noncommercial-1.0.0"
 licenselink = "https://github.com/jtprogru/hugo-mishka/blob/main/LICENSE"
-description = "Самостоятельная Hugo-тема для технического блога: mobile-first, светлая/тёмная с 3-state-тогглером, тёплая бумажная палитра, callouts, profile-mode с сеткой проектов, render-hooks для кода и картинок."
+description = "Самостоятельная Hugo-тема для технического блога: mobile-first, светлая/тёмная с 3-state-тогглером, палитра Catppuccin Latte/Macchiato с акцентом Sapphire, callouts, profile-mode с сеткой проектов, render-hooks для кода и картинок."
 homepage = "https://jtprog.ru"
 demosite = "https://jtprog.ru"
 tags = ["blog", "personal", "russian", "sre", "devops", "mobile-first", "dark-mode"]

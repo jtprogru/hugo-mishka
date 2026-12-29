@@ -8,18 +8,18 @@
 
 - Mobile-first вёрстка, отзывчивая от 320px до широких десктопов.
 - Светлая / тёмная тема: авто по `prefers-color-scheme` + ручной 3-state-тогглер (`auto / light / dark`), сохраняется в `localStorage`, без FOUC.
-- Холодная приглушённая палитра catppuccin (Latte на свету, Macchiato в темноте) с акцентом Sapphire — не клон серого PaperMod.
-- Type scale 1.250 (Major Third), читаемая колонка 720px для постов, межстрочный 1.65.
+- Палитра Catppuccin (Latte и Macchiato) с акцентом Sapphire. О характере блога и иллюстрациях — в [BRANDING.md](./BRANDING.md).
+- Типографика из дизайн-системы, ширина текста статьи до 720 px.
 - Главная: profile-hero + сетка проектов из `data/projects.yaml` + сетка свежих постов с превью.
 - Render-hooks для codeblock (язык в углу + copy-кнопка) и изображений (`<picture>` с AVIF/WebP).
 - Sticky-TOC с активной секцией по scroll.
 - Шорткоды: `callout` (note/tip/important/warn/danger), `refresh-banner`, `telegram-cta`, `thin-place`, `tr`, `kbd`, `figure`, `audio`, `video`, `collapse`.
-- Подсветка кода через Chroma с собственной палитрой (отдельные `chroma-light.css` / `chroma-dark.css`).
+- Подсветка кода Chroma: одна таблица стилей для обеих тем.
 - Поиск через Fuse.js (опционально).
 - Mermaid и MathJax/KaTeX — опт-ин через `params.math` / `params.mermaid` или фронтматтер.
-- Категории с цветом из `data/category-colors.yaml`.
+- Цвета категорий из `data/category_colors.yaml`.
 - Self-hosted шрифты из дизайн-системы (IBM Plex Sans + Iosevka), unicode-range сабсеты, `font-display: swap`, без Google Fonts.
-- A11y: keyboard nav, focus-visible, ARIA-разметка, `prefers-reduced-motion`, контрасты ≥ AA.
+- Навигация с клавиатуры, видимый фокус, ARIA-разметка и `prefers-reduced-motion`.
 - Основные стили подключаются до первой отрисовки, в том числе без JavaScript.
 - Только Hugo Pipes, никаких сборщиков и `node_modules`.
 
@@ -311,7 +311,7 @@ markup:
     lang: Go
   ```
 
-- `data/category-colors.yaml` (опционально) — цвета пилюль категорий:
+- `data/category_colors.yaml` (опционально) — цвета категорий. Ключ должен совпадать с отображаемым названием категории (`.LinkTitle`), включая регистр:
 
   ```yaml
   OS:      "#0ea5e9"
@@ -463,7 +463,8 @@ Raw HTML — когда нужно вставить произвольный ф�
 - `layouts/_shortcodes/` — все шорткоды темы.
 - `layouts/_default/_markup/` — render-hooks для codeblock, image, link, mermaid.
 - `assets/css/vendor/mishka-ds/` — цвет, типографика, каркас, компоненты и обвязка сайта из дизайн-системы (см. ниже). В теме не правится.
-- `assets/css/header.css` — дополнения к шапке Hugo в критических стилях. `assets/css/modules/` — поиск, формулы, архив, 404, действия над постом, перевод, режим чтения и печать.
+- [`layouts/_partials/head.html`](./layouts/_partials/head.html) собирает CSS через Hugo Pipes. Токены, шрифты, базовые стили, каркас и `assets/css/header.css` встраиваются в HTML. Компоненты, Chroma, печать и `assets/css/modules/*.css` попадают во внешний файл `mishka.css` с отпечатком в production.
+- `assets/css/rss-inline.css` и `layouts/redirect.html` используют автономные стили: у RSS-ридера и страницы перенаправления нет основного CSS сайта. При смене палитры проверь их отдельно.
 - Сетка статьи и оформление оглавления приходят из `vendor/mishka-ds/components.css`, подсветка кода для обеих тем — из `vendor/mishka-ds/chroma.css`.
 - `assets/js/` — `theme-toggle.js`, `code-copy.js`, `toc-active.js`, `search.js` + `vendor/fuse.basic.min.js`.
 - SVG-иконки — встроены в `_partials/svg.html` (path-карта по именам).
@@ -487,7 +488,7 @@ make sync-ds DS=/путь/к/mishka-ds  # если пакет лежит в др
 
 Вендорные файлы в теме не правятся никогда. Нашлась проблема в стилях — правится `src/styles/*` в пакете и делается пересинхронизация, иначе копия снова разойдётся.
 
-Из пакета берутся `tokens.css`, `fonts.css`, `base.css`, `components-shell.css`, `components.css`, `print-web.css` и конфиги mermaid. Не берутся `themes-scoped.css` (тема переключается только через `data-theme` на `<html>`), `compat.css` (локальные модули переведены на канонические имена токенов), `print-sheet.css` (лист A4 и визитка), `code.css` (у нас Chroma, не highlight.js) и `brand/*`.
+Из пакета берутся `tokens.css`, `fonts.css`, `base.css`, `components-shell.css`, `components.css`, `chroma.css`, `print-web.css` и конфиги Mermaid. Не берутся `themes-scoped.css` (тема переключается только через `data-theme` на `<html>`), `compat.css` (локальные модули переведены на канонические имена токенов), `print-sheet.css` (лист A4 и визитка), `code.css` (у нас Chroma, не highlight.js) и `brand/*`.
 
 ## Лицензия
 
