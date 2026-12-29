@@ -120,10 +120,10 @@ async function open(t, url, options = {}) {
   return page;
 }
 
-test('MSH-19/12: минимальный сайт из README без меню и данных exampleSite', () => {
-  const readme = fs.readFileSync(path.join(theme, 'README.md'), 'utf8');
-  const config = readme.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
-  const post = readme.match(/`content\/posts\/hello\.md`:\n\n```markdown\n([\s\S]*?)```/)[1];
+test('MSH-19/12: минимальный сайт из инструкции по установке без меню и данных exampleSite', () => {
+  const guide = fs.readFileSync(path.join(theme, 'docs', 'getting-started.md'), 'utf8');
+  const config = guide.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
+  const post = guide.match(/`content\/posts\/hello\.md`:\n\n```markdown\n([\s\S]*?)```/)[1];
   put('minimal/hugo.yaml', config);
   put('minimal/content/posts/hello.md', post);
   fs.mkdirSync(path.join(site, 'minimal/themes'));
