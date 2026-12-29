@@ -49,6 +49,10 @@
 {{- $cfg := dict
     "indexUrl" $indexURL
     "fuse"     $fuse
+    "labels"   (dict
+      "loading" (i18n "search_loading") "empty" (i18n "search_empty")
+      "found" (i18n "search_found") "shown" (i18n "search_shown")
+      "error" (i18n "search_error") "unavailable" (i18n "search_unavailable"))
 -}}
 <script type="application/json" id="search-config">{{ $cfg | jsonify | safeJS }}</script>
 {{- end -}}

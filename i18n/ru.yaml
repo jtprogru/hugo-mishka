@@ -105,9 +105,18 @@ alert_danger: "Осторожно"
 
 # --- Контролы и микрокопии ---
 theme_toggle_label: "Переключить тему"
+theme_auto: "Тема: авто"
+theme_light: "Тема: светлая"
+theme_dark: "Тема: тёмная"
 copy_code: "Скопировать"
 copy_code_done: "Скопировано"
 search_placeholder: "Найти пост…"
+search_loading: "Загружаю индекс…"
+search_empty: "Нет результатов по запросу:"
+search_found: "Найдено:"
+search_shown: "показано:"
+search_error: "Не удалось загрузить индекс. Повтори попытку."
+search_unavailable: "Модуль поиска не загрузился."
 search_noscript: "Для поиска нужен включённый JavaScript."
 
 # --- Media shortcodes ---

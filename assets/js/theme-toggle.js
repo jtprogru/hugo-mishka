@@ -35,6 +35,13 @@
     }
   }
 
+  var action = button && button.getAttribute('aria-label');
+  function syncLabel(pref) {
+    if (!button || !button.dataset[pref]) return;
+    button.title = button.dataset[pref];
+    button.setAttribute('aria-label', button.title + '. ' + action);
+  }
+
   function apply(pref) {
     if (order.indexOf(pref) === -1) pref = 'auto';
     var effective = pref;
@@ -45,10 +52,7 @@
     html.setAttribute('data-theme-pref', pref);
     syncFavicons(pref, effective);
     try { localStorage.setItem('theme', pref); } catch (e) {}
-    if (!button) return;
-    var labels = { auto: 'Тема: авто', light: 'Тема: светлая', dark: 'Тема: тёмная' };
-    button.setAttribute('aria-label', labels[pref] + ' — нажмите, чтобы переключить');
-    button.setAttribute('title', labels[pref]);
+    syncLabel(pref);
   }
 
   /* Тему на старте проставил инлайн-скрипт в <head>, но иконки он не трогает:
@@ -61,6 +65,7 @@
   );
 
   if (!button) return;
+  syncLabel(html.getAttribute('data-theme-pref') || 'auto');
 
   button.addEventListener('click', function () {
     var current = html.getAttribute('data-theme-pref') || 'auto';

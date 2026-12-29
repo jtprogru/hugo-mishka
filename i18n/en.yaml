@@ -93,9 +93,18 @@ alert_danger: "Caution"
 
 # --- Controls and micro-copy ---
 theme_toggle_label: "Toggle theme"
+theme_auto: "Theme: automatic"
+theme_light: "Theme: light"
+theme_dark: "Theme: dark"
 copy_code: "Copy"
 copy_code_done: "Copied"
 search_placeholder: "Find a post…"
+search_loading: "Loading search index…"
+search_empty: "No results for:"
+search_found: "Found:"
+search_shown: "shown:"
+search_error: "Could not load the search index. Try again."
+search_unavailable: "The search module did not load."
 search_noscript: "Search needs JavaScript enabled."
 
 # --- Media shortcodes ---

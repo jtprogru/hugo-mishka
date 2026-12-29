@@ -28,6 +28,7 @@
     ]
   };
   var fuseOpts = Object.assign({}, fuseDefaults, cfg.fuse || {});
+  var labels = cfg.labels || {};
 
   function setMeta(text) { metaEl && (metaEl.textContent = text || ''); }
 
@@ -40,11 +41,13 @@
   function render(items, query) {
     if (!items.length) {
       resultsEl.innerHTML = '';
-      setMeta(query ? 'Ничего не найдено по запросу «' + query + '».' : '');
+      setMeta(query ? labels.empty + ' ' + query : '');
       return;
     }
     var visible = items.slice(0, 100);
-    setMeta('Найдено: ' + items.length + (visible.length < items.length ? ', показано: ' + visible.length : ''));
+    var count = labels.found + ' ' + items.length;
+    if (visible.length < items.length) count += ', ' + labels.shown + ' ' + visible.length;
+    setMeta(count);
     var html = visible.map(function (it) {
       var p = it.item || it; // Fuse 7 c/без includeScore возвращает разную форму
       var tags = (p.tags || []).slice(0, 3).map(function (t) {
@@ -69,14 +72,15 @@
     if (loading) return;
     if (!fuse) {
       loading = true;
-      setMeta('Загружаю индекс…');
+      setMeta(labels.loading);
       try {
         var response = await fetch(cfg.indexUrl || '/index.json', { credentials: 'same-origin' });
         if (!response.ok) throw new Error('HTTP ' + response.status);
-        if (typeof window.Fuse !== 'function') throw new Error('Fuse.js не загружен');
+        if (typeof window.Fuse !== 'function') return setMeta(labels.unavailable);
         fuse = new window.Fuse(await response.json(), fuseOpts);
       } catch (err) {
-        setMeta('Не удалось загрузить индекс: ' + err.message);
+        console.error(err);
+        setMeta(labels.error);
         return;
       } finally {
         loading = false;

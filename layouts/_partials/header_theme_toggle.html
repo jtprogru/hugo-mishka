@@ -4,6 +4,9 @@
 <button class="theme-toggle"
         type="button"
         data-theme-toggle
+        data-auto="{{ i18n "theme_auto" }}"
+        data-light="{{ i18n "theme_light" }}"
+        data-dark="{{ i18n "theme_dark" }}"
         aria-label="{{ i18n "theme_toggle_label" | default "Переключить тему" }}"
         title="{{ i18n "theme_toggle_label" | default "Переключить тему" }}">
   <span class="theme-toggle__icon" data-icon="monitor" aria-hidden="true">

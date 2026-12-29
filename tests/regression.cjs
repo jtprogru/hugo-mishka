@@ -543,4 +543,15 @@ test('MSH-01: RU и EN с обратными ссылками на перево�
   assert.match(await page.locator('.post__reading-time').textContent(), /1 min read/);
   await page.goto('/multi/en/search/?q=Hello');
   assert.equal(await page.locator('.search-result__link').getAttribute('href'), '/multi/en/posts/hello-world/');
+  assert.equal(await page.locator('#search-meta').textContent(), 'Found: 1');
+  await page.locator('#search-input').fill('zzzzzzzzzzzzzz');
+  await page.getByText('No results for:', { exact: false }).waitFor();
+  const toggle = page.locator('[data-theme-toggle]');
+  for (const name of ['automatic', 'light', 'dark']) {
+    assert.equal(await toggle.getAttribute('aria-label'), `Theme: ${name}. Toggle theme`);
+    await toggle.click();
+  }
+  await page.route('**/index.json', route => route.fulfill({ status: 503 }));
+  await page.reload();
+  await page.getByText('Could not load the search index. Try again.').waitFor();
 });
