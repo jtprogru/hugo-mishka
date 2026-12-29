@@ -37,7 +37,7 @@
        Цвет, типографика, каркас и обвязка сайта приезжают из дизайн-системы
        mishka-ds — каталог assets/css/vendor/mishka-ds/ синхронизируется скриптом
        scripts/sync-ds.sh и в теме не правится. В css/modules/ остаётся только
-       Hugo-специфика: TOC, поиск, формулы, архив, 404, действия над постом.
+       Hugo-специфика: поиск, формулы, архив, 404, действия над постом.
 
        Critical = то, что нужно до first paint: токены, шрифты, база, шапка с
        подвалом. Inline'ится в <style> — применяется мгновенно, рендер не
@@ -60,13 +60,14 @@
     "css/vendor/mishka-ds/fonts.css"
     "css/vendor/mishka-ds/base.css"
     "css/vendor/mishka-ds/components-shell.css"
+    "css/header.css"
 -}}
 {{- $criticalResources := slice -}}
 {{- range $criticalNames -}}
   {{- with resources.Get . -}}
     {{- $criticalResources = $criticalResources | append . -}}
   {{- else -}}
-    {{- errorf "не найден вендорный слой mishka-ds: %s — запусти ./scripts/sync-ds.sh" . -}}
+    {{- errorf "не найден файл критических стилей: %s" . -}}
   {{- end -}}
 {{- end -}}
 {{- $critical := $criticalResources | resources.Concat "css/mishka-critical.css" -}}

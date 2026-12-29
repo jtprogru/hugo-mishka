@@ -2,11 +2,13 @@
 {{- with site.Params.profileMode }}
 <section class="profile">
   {{- if .imageUrl }}
+  {{- $w := .imageWidth | default 160 | int -}}
+  {{- $h := .imageHeight | default 160 | int -}}
   <img class="profile__avatar"
        src="{{ .imageUrl | relURL }}"
        alt="{{ .imageTitle | default site.Title }}"
-       width="{{ .imageWidth | default 160 }}"
-       height="{{ .imageHeight | default 160 }}"
+       width="{{ $w }}" height="{{ $h }}"
+       style="width: {{ $w }}px; height: {{ $h }}px"
        draggable="false">
   {{- end }}
   <h1 class="profile__title">{{ .title | default site.Title | markdownify }}</h1>
@@ -17,7 +19,7 @@
   {{- with .buttons }}
   <nav class="profile__buttons" aria-label="Быстрая навигация">
     {{- range . }}
-    <a class="btn" href="{{ .url | relURL }}">{{ .name }}</a>
+    <a href="{{ .url | relURL }}">{{ .name }}</a>
     {{- end }}
   </nav>
   {{- end }}

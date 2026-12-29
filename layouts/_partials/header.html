@@ -2,30 +2,30 @@
 
 <header class="header">
   <div class="container header__inner">
-    <a class="header__logo" href="{{ site.BaseURL | relURL }}" aria-label="{{ site.Title }} — на главную">
+    <a class="header__logo" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Params.label.text | default site.Title }} — {{ i18n "home" }}">
       {{- with site.Params.label -}}
         {{- /* Логотип может быть задан двумя файлами: `icon` для светлой темы и
                `iconDark` для тёмной. Тогда в разметку идут оба, а лишний прячет
                CSS по data-theme — подмена src по событию моргала бы не тем
                логотипом, пока не отработает JS. Если `iconDark` нет, картинка
                одна и ведёт себя как раньше. */ -}}
-        {{- $iconDark := .iconDark -}}
-        {{- $w := .iconWidth | default 25 -}}
-        {{- $h := .iconHeight | default 32 -}}
-        {{- with .icon -}}
+        {{- $iconDark := and .icon .iconDark -}}
+        {{- $w := .iconWidth | default 25 | int -}}
+        {{- $h := .iconHeight | default 32 | int -}}
+        {{- with .icon | default .iconDark -}}
         <img class="header__logo-icon{{ with $iconDark }} header__logo-icon--light{{ end }}"
              src="{{ . | relURL }}"
              alt=""
-             width="{{ $w }}"
-             height="{{ $h }}"
+             width="{{ $w }}" height="{{ $h }}"
+             style="width: {{ $w }}px; height: {{ $h }}px"
              aria-hidden="true">
         {{- end -}}
         {{- with $iconDark -}}
         <img class="header__logo-icon header__logo-icon--dark"
              src="{{ . | relURL }}"
              alt=""
-             width="{{ $w }}"
-             height="{{ $h }}"
+             width="{{ $w }}" height="{{ $h }}"
+             style="width: {{ $w }}px; height: {{ $h }}px"
              aria-hidden="true">
         {{- end -}}
         <span class="header__logo-text">{{ .text | default site.Title }}</span>
@@ -34,15 +34,18 @@
       {{- end -}}
     </a>
 
+    {{- if site.Menus.main }}
     <nav class="header__nav" aria-label="Главная навигация">
       {{- range site.Menus.main }}
       <a href="{{ .URL | relURL }}"{{ if $.IsMenuCurrent "main" . }} class="is-active" aria-current="page"{{ end }}>{{ .Name }}</a>
       {{- end }}
     </nav>
+    {{- end }}
 
     <div class="header__actions">
       {{- partial "header_theme_toggle.html" . }}
 
+      {{- if site.Menus.main }}
       <details class="header__menu" aria-label="Меню">
       <summary aria-label="Открыть меню">
         {{- partial "svg.html" (dict "name" "menu" "size" 24 "label" "Меню") }}
@@ -53,6 +56,7 @@
           {{- end }}
         </div>
       </details>
+      {{- end }}
     </div>
   </div>
 </header>

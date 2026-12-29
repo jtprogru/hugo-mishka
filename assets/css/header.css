@@ -1,0 +1,9 @@
+/* Без графического знака название остаётся ссылкой на главную и на телефоне. */
+.header__logo-text:only-child { display: block; }
+.header__logo-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header__logo-icon { object-fit: contain; }
+.header__actions { flex-shrink: 0; }
