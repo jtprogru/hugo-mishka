@@ -593,14 +593,86 @@ test('MSH-12: текущее меню, пагинация и фильтр про
   assert.equal(await page.locator('.projects-filter[aria-pressed="true"]').count(), 1);
 });
 
+test('Архив: счётчики по годам, состав списков и доступные заголовки', async t => {
+  put('archive/archives.md', '---\ntitle: Archive\nlayout: archives\n---');
+  for (const [slug, date] of [['first', '2024-03-15'], ['second', '2024-12-10'], ['older', '2023-08-20']]) {
+    put(`archive/notes/${slug}.md`, `---\ntitle: ${slug}\ndate: ${date}\n---`);
+  }
+  put('archive/notes/draft.md', '---\ntitle: Draft\ndate: 2024-01-01\ndraft: true\n---');
+  put('archive/posts/other.md', '---\ntitle: Other\ndate: 2022-01-01\n---');
+
+  const page = await open(t, '/start.html');
+  for (const [mode, enabled, lang = 'ru'] of [
+    ['default'], ['off', false], ['empty', true], ['en', true, 'en'], ['ru', true]
+  ]) {
+    const prefix = `/archive-${mode}/`;
+    put('archive.yaml', `title: Archive
+contentDir: archive
+defaultContentLanguage: ${lang}
+params:
+  mainSections: [${mode === 'empty' ? 'missing' : 'notes'}]
+  archivesDateFormat: '2006-01-02'
+  ${enabled === undefined ? '' : `ShowArchiveYearCount: ${enabled}`}
+`);
+    build(prefix, {}, '--config', 'archive.yaml', ...(enabled ? ['--minify'] : []));
+    await page.goto(prefix + 'archives/');
+    const sections = page.locator('.archives__year');
+    const total = await page.locator('.archives .page-header__meta').textContent();
+    if (mode === 'empty') {
+      assert.equal(total, '0 публикаций');
+      assert.equal(await page.locator('.archives__year, .archives__year-count').count(), 0);
+      continue;
+    }
+    assert.equal(total, lang === 'ru' ? '3 публикации' : '3 posts');
+    assert.deepEqual(await sections.evaluateAll(years => years.map(year =>
+      [...year.querySelectorAll('.archives__item')].map(item => [
+        item.querySelector('time').textContent, item.querySelector('a').getAttribute('href')
+      ]))), [
+      [['2024-12-10', prefix + 'notes/second/'], ['2024-03-15', prefix + 'notes/first/']],
+      [['2023-08-20', prefix + 'notes/older/']]
+    ], mode);
+    const labels = lang === 'ru' ? ['2 статьи', '1 статья'] : ['2 articles', '1 article'];
+    for (const [i, year] of ['2024', '2023'].entries()) {
+      const section = sections.nth(i);
+      assert.deepEqual(await section.locator('.archives__year-count').allTextContents(), enabled ? [labels[i]] : []);
+      const name = enabled ? `${year}: ${labels[i]}` : year;
+      const heading = section.getByRole('heading', { level: 2, name, exact: true });
+      assert.equal(await heading.innerText(), enabled ? `${year}\n${labels[i]}` : year);
+    }
+  }
+});
+
+test('Архив: счётчик под годом над списком или в закреплённой колонке', async t => {
+  const page = await open(t, '/blog/archives/');
+  const title = page.locator('.archives__year-title').first();
+  const count = title.locator('.archives__year-count');
+  await page.evaluate(() => document.fonts.ready);
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    await page.waitForSelector(`html[data-theme="${colorScheme}"]`);
+    for (const width of [375, 1023, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 720 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.match(await title.innerText(), /^\d{4}\n\d+ стат(?:ья|ьи|ей)$/);
+      const box = await count.boundingBox();
+      const list = await page.locator('.archives__list').first().boundingBox();
+      assert.ok(width < 1024 ? box.y + box.height <= list.y : box.x + box.width <= list.x);
+      assert.equal(await title.evaluate(el => getComputedStyle(el).position), width < 1024 ? 'static' : 'sticky');
+    }
+  }
+});
+
 test('MSH-15: русские формы счётчиков и локализованные даты', async t => {
   const counts = [1, 2, 5, 11, 21];
-  for (let i = 1; i <= 21; i++) {
+  put('local/archives.md', '---\ntitle: Архив\nlayout: archives\n---');
+  for (let i = 1; i <= 27; i++) {
     const tags = counts.filter(n => n >= i).map(n => `n-${n}`);
     put(`local/posts/post-${i}.md`, `---\ntitle: Пост ${i}\ndate: 2026-05-23\ntags: [${tags}]\n---\nПример`);
   }
   build('/local/', {}, '--contentDir', 'local');
-  const page = await open(t, '/local/posts/');
+  const page = await open(t, '/local/archives/');
+  assert.equal(await page.locator('.archives__year-count').textContent(), '27 статей');
+  await page.goto('/local/posts/');
   assert.match(await page.locator('.post-card time').first().textContent(), /23 мая 2026/);
   for (const [i, label] of ['1 пост', '2 поста', '5 постов', '11 постов', '21 пост'].entries()) {
     await page.goto(`/local/tags/n-${counts[i]}/`);

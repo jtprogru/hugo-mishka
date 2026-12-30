@@ -4,6 +4,12 @@
 
 ## [main]
 
+## [0.2.0] — 2026-12-30
+
+### Added
+
+- `params.ShowArchiveYearCount: true` показывает число статей под каждым годом в архиве, например «27 статей». По умолчанию счётчики выключены.
+
 ## [0.1.1] — 2026-12-29
 
 ### Changed
@@ -145,6 +151,7 @@
 - Hugo Extended `>= 0.146.0` (используется новый layout v0.146+ с `_partials`/`_shortcodes`/`_markup`).
 - Без сборщиков (нет `node_modules`), только Hugo Pipes (`resources.Match`/`Concat`/`Minify`/`Fingerprint`).
 
-[main]: https://github.com/jtprogru/hugo-mishka/compare/v0.1.1...main
+[main]: https://github.com/jtprogru/hugo-mishka/compare/v0.2.0...main
+[0.2.0]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.2.0
 [0.1.1]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jtprogru/hugo-mishka/releases/tag/v0.1.0

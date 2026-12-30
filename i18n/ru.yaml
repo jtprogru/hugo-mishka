@@ -54,6 +54,11 @@ archives_total:
   few: "{{ .Count }} публикации"
   many: "{{ .Count }} публикаций"
   other: "{{ .Count }} публикаций"
+archives_year_count:
+  one: "{{ .Count }} статья"
+  few: "{{ .Count }} статьи"
+  many: "{{ .Count }} статей"
+  other: "{{ .Count }} статьи"
 projects_total:
   one: "{{ .Count }} проект"
   few: "{{ .Count }} проекта"

@@ -44,6 +44,9 @@ categories_total:
 archives_total:
   one: "{{ .Count }} post"
   other: "{{ .Count }} posts"
+archives_year_count:
+  one: "{{ .Count }} article"
+  other: "{{ .Count }} articles"
 projects_total:
   one: "{{ .Count }} project"
   other: "{{ .Count }} projects"

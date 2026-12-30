@@ -7,9 +7,10 @@
 ```yaml
 params:
   author: "Your Name"
-  mainSections: [posts]      # типы материалов для главной, поиска и RSS
+  mainSections: [posts]      # типы материалов для главной, архива, поиска и RSS
   defaultTheme: auto         # auto | light | dark — стартовое значение тогглера
   ShowReadingTime: true
+  ShowArchiveYearCount: false # число статей под годом в архиве
   ShowCodeCopyButtons: true
   ShowPostNavLinks: true
   ShowFooterNav: true        # средняя колонка футера с меню (menus.footer, иначе menus.main)
@@ -116,6 +117,8 @@ params:
   # rssFullContent: true
   # rssLimit: 20
 ```
+
+Чтобы под каждым годом в архиве (`layout: archives`) появилось число статей, например «27 статей», включи `params.ShowArchiveYearCount: true`. По умолчанию счётчики выключены. Общий итог в шапке архива виден всегда.
 
 ## Логотип и favicon по темам
 
