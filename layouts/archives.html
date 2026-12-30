@@ -21,6 +21,7 @@
 {{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
 {{- $pages := where site.RegularPages "Type" "in" $mainSections -}}
 {{- $dateFmt := site.Params.archivesDateFormat | default "2 January" -}}
+{{- $showYearCount := site.Params.ShowArchiveYearCount -}}
 
 <div class="container">
   {{- partial "breadcrumbs.html" . }}
@@ -34,7 +35,14 @@
 
     {{- range $pages.GroupByDate "2006" }}
     <section class="archives__year">
+      {{- if $showYearCount }}
+      {{- $label := i18n "archives_year_count" (dict "Count" (len .Pages)) }}
+      <h2 class="archives__year-title" aria-label="{{ .Key }}: {{ $label }}">
+        <span aria-hidden="true">{{ .Key }} <span class="archives__year-count">{{ $label }}</span></span>
+      </h2>
+      {{- else }}
       <h2 class="archives__year-title">{{ .Key }}</h2>
+      {{- end }}
       <ul class="archives__list">
         {{- range .Pages }}
         <li class="archives__item">

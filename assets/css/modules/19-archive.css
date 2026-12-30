@@ -43,6 +43,14 @@
   }
 }
 
+.archives__year-count {
+  display: block;
+  margin-top: var(--gap-xs);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-regular);
+  color: var(--fg-muted);
+}
+
 .archives__list {
   list-style: none;
   padding: 0;
