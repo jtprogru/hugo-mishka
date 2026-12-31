@@ -330,6 +330,39 @@ test('MSH-18: только списки с пагинацией создают �
   }
 });
 
+test('MSH-18: метаданные тегов и категорий в HTML, Open Graph и Twitter', async t => {
+  for (const lang of ['ru', 'en']) {
+    for (const [i, title] of ['One & "Two"', 'Next', 'Third', 'Last'].entries()) {
+      put(`terms/posts/post-${i}.${lang}.md`, `---\ntitle: '${title}'\nweight: ${i + 1}\ntags: [SRE, Extra]\ncategories: [SRE, More]\n---`);
+    }
+    put(`terms/tags/extra/_index.${lang}.md`, `---\ntitle: 'R&D "Ops"'\ndescription: 'A & "B"'\n---\nIgnored`);
+    put(`terms/categories/more/_index.${lang}.md`, '---\ntitle: More\n---\nA **short** summary');
+  }
+  build('/terms/', { HUGO_LANGUAGES_EN_LABEL: 'English', HUGO_PAGINATION_PAGERSIZE: '2', HUGO_TITLE: 'Test' }, '--contentDir', 'terms', '--minify');
+  const page = await open(t, '/start.html');
+  async function check(url, title, desc) {
+    await page.goto(`/terms/${url}`);
+    assert.equal(await page.title(), `${title} — Test`, url);
+    const content = selector => page.locator(selector).getAttribute('content');
+    assert.equal(await content('[name="description"]'), desc, url);
+    assert.equal(await content('[property="og:title"]'), title, url);
+    assert.equal(await content('[property="og:description"]'), desc, url);
+    assert.equal(await content('[name="twitter:title"]'), title, url);
+    assert.equal(await content('[name="twitter:description"]'), desc, url);
+  }
+  for (const [prefix, tag, category, second] of [['', 'Тег', 'Категория', 'Страница 2'], ['en/', 'Tag', 'Category', 'Page 2']]) {
+    await check(`${prefix}tags/`, prefix ? 'Tags' : 'Теги', prefix ? '2 tags' : '2 тега');
+    await check(`${prefix}categories/`, prefix ? 'Categories' : 'Категории', prefix ? '2 categories' : '2 категории');
+    await check(`${prefix}tags/extra/`, `${tag}: R&D "Ops"`, 'A & "B"');
+    await check(`${prefix}categories/more/`, `${category}: More`, 'A short summary');
+    for (const [dir, type] of [['tags', tag], ['categories', category]]) {
+      const title = `${type}: SRE`;
+      await check(`${prefix}${dir}/sre/`, title, `${title} — One & "Two"; Next`);
+      await check(`${prefix}${dir}/sre/page/2/`, `${title} — ${second}`, `${title} — Third; Last`);
+    }
+  }
+});
+
 test('MSH-18: адреса RSS, sitemap и структурированные данные', async t => {
   const page = await open(t, '/start.html');
   const feed = await page.evaluate(async () => {

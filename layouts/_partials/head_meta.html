@@ -1,6 +1,7 @@
 {{- /* Базовые мета-теги: title, description, canonical, OG, Twitter, JSON-LD. */ -}}
 
-{{- $title := .Title | default site.Title -}}
+{{- $meta := partial "page_meta.html" . -}}
+{{- $title := $meta.title -}}
 {{- $isHome := .IsHome -}}
 {{- /* Суффикс с названием сайта съедает место в выдаче: Google обрезает
        примерно на 60 символах кириллицей. Если вместе с брендом заголовок
@@ -8,13 +9,12 @@
        поисковик дорисовывает его сам из og:site_name. */ -}}
 {{- $fullTitle := cond $isHome (site.Title) (printf "%s — %s" $title site.Title) -}}
 {{- if gt (len $fullTitle) 65 }}{{ $fullTitle = $title }}{{ end -}}
-{{- $desc := or .Description .Summary site.Params.description | plainify | htmlUnescape | chomp -}}
+{{- $desc := $meta.desc -}}
 
 {{- /* Собственный URL страницы. На пагинации > 1 это URL самой страницы
        пагинации, а не первой: канонизация page/N на page/1 — устаревший
        паттерн, он мешает обнаружению ссылок с глубоких страниц и конфликтует
        с noindex, который мы там же и ставим. */ -}}
-{{- $meta := partial "page_meta.html" . -}}
 {{- $selfURL := $meta.url -}}
 
 {{- /* canonicalURL во фронтматтере перекрывает собственный URL. Используется
