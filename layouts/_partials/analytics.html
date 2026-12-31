@@ -24,18 +24,35 @@
   {{- if or $gaID $ymID }}
   <script>
   (function () {
-    function loadAnalytics() {
-      {{- with $gaID }}
-      // Google Analytics 4
-      var gaScript = document.createElement('script');
+    {{- with $gaID }}
+    var gaScript;
+    function gtag() { window.dataLayer.push(arguments); }
+    function loadGA() {
+      // Клик может опередить requestIdleCallback. Не инициализируем GA4 дважды.
+      if (gaScript) return;
+      gaScript = document.createElement('script');
       gaScript.async = true;
       gaScript.src = 'https://www.googletagmanager.com/gtag/js?id={{ . }}';
       document.head.appendChild(gaScript);
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', '{{ . }}', { 'anonymize_ip': true });
-      {{- end }}
+    }
+    {{- if and $.IsPage (ne $.Layout "redirect") }}
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest('.post__content a[href], .related__link[href]');
+      if (!link || link.origin !== location.origin || link.protocol !== location.protocol) return;
+      if (link.pathname === location.pathname && link.search === location.search) return;
+      loadGA();
+      gtag('event', 'internal_link_click', {
+        link_location: link.classList.contains('related__link') ? 'related' : 'body',
+        link_path: link.pathname
+      });
+    });
+    {{- end }}
+    {{- end }}
+    function loadAnalytics() {
+      {{- if $gaID }}loadGA();{{ end }}
       {{- with $ymID }}
       // Yandex Metrica
       (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
