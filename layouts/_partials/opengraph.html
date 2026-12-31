@@ -17,9 +17,6 @@
        3. article:author — заодно с tag/section/published — для превью с
           авторством. */ -}}
 
-{{- $title := .Title | default site.Title -}}
-{{- $desc  := or .Description .Summary site.Params.description | plainify | htmlUnescape | chomp -}}
-
 {{- /* og:locale: язык+регион в стиле ll_CC, иначе только язык. */ -}}
 {{- $locale := site.Language.Locale | default site.Language.Lang -}}
 {{- $locale = replace $locale "-" "_" -}}
@@ -27,8 +24,8 @@
 {{- $meta := partial "page_meta.html" . -}}
 <meta property="og:url" content="{{ $meta.url }}">
 <meta property="og:site_name" content="{{ site.Title }}">
-<meta property="og:title" content="{{ $title }}">
-<meta property="og:description" content="{{ $desc }}">
+<meta property="og:title" content="{{ $meta.title }}">
+<meta property="og:description" content="{{ $meta.desc }}">
 <meta property="og:locale" content="{{ $locale }}">
 
 {{- if $meta.article }}

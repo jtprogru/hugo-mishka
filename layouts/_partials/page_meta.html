@@ -1,14 +1,38 @@
 {{- /* Даже чтение .Paginator создаёт страницы. Пагинацию выводят только list и term. */ -}}
 {{- $url := .Permalink -}}
-{{- $paged := false -}}
+{{- $pager := false -}}
 {{- if or .IsSection (eq .Kind "term") -}}
-  {{- with .Paginate .Pages -}}
-    {{- if gt .PageNumber 1 -}}
-      {{- $url = absURL .URL -}}
-      {{- $paged = true -}}
+  {{- $pager = .Paginate .Pages -}}
+{{- end -}}
+{{- $paged := and $pager (gt $pager.PageNumber 1) -}}
+{{- if $paged }}{{ $url = absURL $pager.URL }}{{ end -}}
+
+{{- $title := .Title | default site.Title -}}
+{{- $fallback := cond (in (slice "term" "taxonomy") .Kind) "" site.Params.description -}}
+{{- $desc := or .Description .Summary $fallback | plainify | htmlUnescape | chomp -}}
+{{- if eq .Kind "term" -}}
+  {{- $type := i18n .Data.Singular | default (humanize .Data.Singular) -}}
+  {{- $title = printf "%s: %s" $type $title -}}
+  {{- if not (strings.TrimSpace $desc) -}}
+    {{- $desc = $title -}}
+    {{- with first 2 $pager.Pages -}}
+      {{- $titles := slice -}}
+      {{- range . }}{{ $titles = $titles | append .Title }}{{ end -}}
+      {{- $desc = printf "%s — %s" $title (delimit $titles "; ") -}}
     {{- end -}}
   {{- end -}}
+  {{- if $paged -}}
+    {{- $number := i18n "page_number" (dict "Number" $pager.PageNumber) | default $pager.PageNumber -}}
+    {{- $title = printf "%s — %v" $title $number -}}
+  {{- end -}}
+{{- else if eq .Kind "taxonomy" -}}
+  {{- $title = i18n .Data.Plural | default $title -}}
+  {{- if not (strings.TrimSpace $desc) -}}
+    {{- $count := len .Pages -}}
+    {{- $desc = i18n (printf "%s_total" .Data.Plural) (dict "Count" $count) | default (printf "%d %s" $count .Data.Plural) -}}
+  {{- end -}}
 {{- end -}}
+
 {{- $article := and .IsPage (not .Params.schemaProfile) (not (in (slice "search" "projects" "archives" "offline") .Layout))
     (or .Section .Params.howto (not .PublishDate.IsZero)) -}}
-{{- return (dict "url" $url "paged" $paged "article" $article) -}}
+{{- return (dict "url" $url "paged" $paged "article" $article "title" $title "desc" $desc) -}}
