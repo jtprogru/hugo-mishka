@@ -324,6 +324,7 @@ test('MSH-18: только списки с пагинацией создают �
     assert.notDeepEqual(await cards.allTextContents(), first);
     const next = origin + url + 'page/2/';
     assert.equal(page.url(), next);
+    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex, follow');
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), next);
     assert.equal(await page.locator('[property="og:url"]').getAttribute('content'), next);
     assert.equal(await page.locator('.pagination__prev').getAttribute('href'), url);
@@ -360,6 +361,41 @@ test('MSH-18: метаданные тегов и категорий в HTML, Ope
       await check(`${prefix}${dir}/sre/`, title, `${title} — One & "Two"; Next`);
       await check(`${prefix}${dir}/sre/page/2/`, `${title} — ${second}`, `${title} — Third; Last`);
     }
+  }
+});
+
+test('MSH-18: sitemap оставляет только индексируемые страницы с собственным canonical', async t => {
+  const base = `${origin}/map/`;
+  const posts = [
+    ['plain', '', true],
+    ['self', `${base}posts/self/`, true],
+    ['relative', './', true],
+    ['rooted', '/map/posts/rooted/', true],
+    ['copy', `${base}posts/plain/`, false],
+    ['sibling', '../plain/', false],
+    ['outside', '/posts/outside/', false],
+    ['external', 'https://example.net/original/', false],
+    ['hidden', '', false]
+  ];
+  for (const [slug, canonical] of posts) {
+    const params = canonical ? `canonicalURL: '${canonical}'` : '';
+    const flags = slug === 'hidden' ? 'robotsNoIndex: true' : '';
+    const tags = slug === 'plain' ? '[shared, single]' : '[shared]';
+    put(`map/posts/${slug}.md`, `---\ntitle: ${slug}\ntags: ${tags}\n${params}\n${flags}\n---\nText`);
+  }
+  build('/map/', {}, '--contentDir', 'map', '--minify');
+  const page = await open(t, '/start.html');
+  const locs = await page.evaluate(async () => {
+    const xml = await (await fetch('/map/sitemap.xml')).text();
+    return [...new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('loc')].map(el => el.textContent);
+  });
+  assert.ok(locs.includes(`${base}tags/shared/`));
+  assert.ok(!locs.includes(`${base}tags/single/`));
+  for (const [slug, canonical, included] of posts) {
+    const url = `${base}posts/${slug}/`;
+    assert.equal((await page.goto(url)).status(), 200, slug);
+    assert.equal(await page.locator('link[rel=canonical]').evaluate(el => el.href), new URL(canonical, url).href, slug);
+    assert.equal(locs.includes(url), included, slug);
   }
 });
 
