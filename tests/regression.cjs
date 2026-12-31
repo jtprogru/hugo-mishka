@@ -164,6 +164,62 @@ goal: go_example
   await page.waitForURL('/start.html');
 });
 
+test('GA4: один внутренний клик из текста или похожих материалов без query и hash', async t => {
+  put('clicks/posts/source.md', `---
+title: Source
+tags: [demo]
+---
+[**Target**](../target/?ref=example#part)
+
+[External](https://example.net/posts/target/)
+
+[Anchor](#part)`);
+  put('clicks/posts/target.md', '---\ntitle: Target\ntags: [demo]\n---\nText');
+  put('ga.yaml', 'services:\n  googleAnalytics:\n    id: G-TEST123456\n');
+  const env = { HUGO_PARAMS_ENV: 'production' };
+  build('/ga/', env, '--contentDir', 'clicks', '--config', 'hugo.yaml,ga.yaml', '--minify');
+  build('/off/', env, '--contentDir', 'clicks');
+
+  // open блокирует внешние запросы. Сохраняем очередь до ухода со страницы.
+  const page = await open(t, '/start.html');
+  await page.addInitScript(() => {
+    window.requestIdleCallback = fn => { window.idle = fn; };
+    window.addEventListener('pagehide', () => {
+      const calls = (window.dataLayer || []).map(args => [...args]);
+      sessionStorage.setItem('ga', JSON.stringify(calls));
+    });
+  });
+  for (const [prefix, location, selector] of [
+    ['ga', 'body', '.post__content strong'],
+    ['ga', 'related', '.related__title'],
+    ['off', 'body', '.post__content strong'],
+    ['off', 'related', '.related__title']
+  ]) {
+    await page.goto(`/${prefix}/posts/source/`);
+    // Для body клик опережает отложенную загрузку, для related следует за ней.
+    if (prefix === 'ga' && location === 'body') {
+      await page.evaluate(() => window.addEventListener('click', () => window.idle(), { once: true }));
+    }
+    if (prefix === 'ga' && location === 'related') {
+      await page.evaluate(() => {
+        window.idle();
+        for (const selector of ['a[href^="https://example.net"]', 'a[href="#part"]', '.post__tags a']) {
+          window.addEventListener('click', event => event.preventDefault(), { once: true });
+          document.querySelector(selector).click();
+        }
+      });
+    }
+    await page.locator(selector).click();
+    const path = `/${prefix}/posts/target/`;
+    await page.waitForURL(origin + path + (location === 'body' ? '?ref=example#part' : ''));
+    const calls = await page.evaluate(() => JSON.parse(sessionStorage.getItem('ga')));
+    assert.deepEqual(calls.map(call => call[0]), prefix === 'ga' ? ['js', 'config', 'event'] : []);
+    if (prefix === 'ga') {
+      assert.deepEqual(calls[2], ['event', 'internal_link_click', { link_location: location, link_path: path }]);
+    }
+  }
+});
+
 test('MSH-19/12: минимальный сайт из инструкции по установке без меню и данных exampleSite', () => {
   const guide = fs.readFileSync(path.join(theme, 'docs', 'getting-started.md'), 'utf8');
   const config = guide.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
