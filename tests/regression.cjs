@@ -364,6 +364,20 @@ test('MSH-18: метаданные тегов и категорий в HTML, Ope
   }
 });
 
+test('MSH-18: запрет индексации 404, offline и страниц с robotsNoIndex', async t => {
+  put('robots/posts/article.md', '---\ntitle: Article\n---\nText');
+  put('robots/posts/hidden.md', '---\ntitle: Hidden\nrobotsNoIndex: true\n---\nText');
+  put('robots/offline.md', '---\ntitle: Offline\nlayout: offline\n---');
+  build('/robots/', {}, '--contentDir', 'robots', '--minify');
+  const page = await open(t, '/start.html');
+  for (const url of ['404.html', 'offline/', 'posts/hidden/', 'posts/article/']) {
+    assert.equal((await page.goto(`/robots/${url}`)).status(), 200, url);
+    const robots = await page.locator('meta[name=robots]').evaluateAll(tags => tags.map(tag => tag.content));
+    if (url === 'posts/article/') assert.doesNotMatch(robots.join(','), /noindex/);
+    else assert.deepEqual(robots, ['noindex, nofollow'], url);
+  }
+});
+
 test('MSH-18: sitemap оставляет только индексируемые страницы с собственным canonical', async t => {
   const base = `${origin}/map/`;
   const posts = [
