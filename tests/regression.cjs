@@ -120,6 +120,50 @@ async function open(t, url, options = {}) {
   return page;
 }
 
+test('Метрика: один автопросмотр статьи, на редиректе только цель', async t => {
+  put('analytics/posts/article.md', '---\ntitle: Article\n---\nText');
+  put('analytics/go/example.md', `---
+title: Redirect
+layout: redirect
+analyticsEager: true
+target: ${origin}/start.html
+goal: go_example
+---`);
+  const id = 12345678;
+  put('analytics.yaml', `title: Test\ncontentDir: analytics\nparams:\n  metrics:\n    yandexMetrics: ${id}\n`);
+  build('/analytics/', {}, '--config', 'analytics.yaml', '--environment', 'production', '--minify');
+  build('/no-id/', { HUGO_PARAMS_ENV: 'production' }, '--contentDir', 'analytics', '--environment', 'production');
+  build('/dev/', {}, '--config', 'analytics.yaml', '--environment', 'development');
+
+  // open блокирует tag.js: проверяем команды из очереди до загрузки счётчика.
+  const page = await open(t, '/start.html');
+  await page.addInitScript(() => {
+    window.idle = [];
+    window.requestIdleCallback = fn => window.idle.push(fn);
+  });
+  for (const prefix of ['no-id', 'dev', 'analytics']) {
+    await page.goto(`/${prefix}/posts/article/`);
+    assert.equal(await page.evaluate(() => typeof window.ym), 'undefined');
+    const calls = await page.evaluate(() => {
+      window.idle.forEach(fn => fn());
+      return window.ym?.a.map(args => [...args]) ?? [];
+    });
+    if (prefix !== 'analytics') {
+      assert.deepEqual(calls, []);
+      continue;
+    }
+    assert.deepEqual(calls.map(([counter, method]) => [counter, method]), [[id, 'init']]);
+    assert.ok(!calls[0][2].defer);
+  }
+
+  await page.goto('/analytics/go/example/?src=post');
+  const calls = await page.evaluate(() => window.ym.a.map(args => [...args].slice(0, 4)));
+  assert.deepEqual(calls.map(([counter, method]) => [counter, method]), [[id, 'init'], [id, 'reachGoal']]);
+  assert.equal(calls[0][2].defer, true);
+  assert.deepEqual(calls[1].slice(2), ['go_example', { src: 'post' }]);
+  await page.waitForURL('/start.html');
+});
+
 test('MSH-19/12: минимальный сайт из инструкции по установке без меню и данных exampleSite', () => {
   const guide = fs.readFileSync(path.join(theme, 'docs', 'getting-started.md'), 'utf8');
   const config = guide.match(/```yaml\n(baseURL:[\s\S]*?)```/)[1];
