@@ -10,6 +10,12 @@
          отдавать роботу карту с запрещёнными к индексации URL — это прямая
          дорога к «Отправленный URL помечен тегом noindex» в GSC. */ -}}
   {{- if .Params.robotsNoIndex -}}{{- continue -}}{{- end }}
+  {{- /* Браузер разрешает относительный canonical от адреса страницы, не от baseURL. */ -}}
+  {{- if .Params.canonicalURL -}}
+    {{- $self := urls.Parse .Permalink -}}
+    {{- $canonical := $self.Parse .Params.canonicalURL -}}
+    {{- if ne $canonical.String $self.String -}}{{- continue -}}{{- end -}}
+  {{- end }}
   <url>
     <loc>{{ .Permalink }}</loc>
     {{- if not .Lastmod.IsZero }}
