@@ -331,6 +331,28 @@ test('MSH-18: только списки с пагинацией создают �
   }
 });
 
+test('MSH-18: границы title и headline для кириллицы и латиницы', async t => {
+  const suffix = ' — Demo';
+  const posts = [];
+  for (const [lang, letter] of [['ru', 'Я'], ['en', 'X']]) {
+    for (const n of [64, 65, 66, 109, 110, 111]) {
+      const slug = `${lang}-${n}`;
+      const length = n <= 66 ? n - suffix.length : n;
+      const title = letter.repeat(length - 1) + '!';
+      put(`titles/posts/${slug}.md`, `---\ntitle: '${title}'\n---\nText`);
+      posts.push({ slug, title, n });
+    }
+  }
+  build('/titles/', { HUGO_TITLE: 'Demo' }, '--contentDir', 'titles', '--minify');
+  const page = await open(t, '/start.html');
+  for (const { slug, title, n } of posts) {
+    await page.goto(`/titles/posts/${slug}/`);
+    assert.equal(await page.title(), n <= 65 ? title + suffix : title, slug);
+    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
+    assert.equal(ld.headline, title.slice(0, 110), slug);
+  }
+});
+
 test('MSH-18: метаданные тегов и категорий в HTML, Open Graph и Twitter', async t => {
   for (const lang of ['ru', 'en']) {
     for (const [i, title] of ['One & "Two"', 'Next', 'Third', 'Last'].entries()) {

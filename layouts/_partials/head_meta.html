@@ -3,12 +3,9 @@
 {{- $meta := partial "page_meta.html" . -}}
 {{- $title := $meta.title -}}
 {{- $isHome := .IsHome -}}
-{{- /* Суффикс с названием сайта съедает место в выдаче: Google обрезает
-       примерно на 60 символах кириллицей. Если вместе с брендом заголовок
-       перестаёт помещаться, бренд убираем — он всё равно не был бы виден, а
-       поисковик дорисовывает его сам из og:site_name. */ -}}
+{{- /* Порог темы для суффикса — 65 символов, а не байтов UTF-8. */ -}}
 {{- $fullTitle := cond $isHome (site.Title) (printf "%s — %s" $title site.Title) -}}
-{{- if gt (len $fullTitle) 65 }}{{ $fullTitle = $title }}{{ end -}}
+{{- if gt (strings.RuneCount $fullTitle) 65 }}{{ $fullTitle = $title }}{{ end -}}
 {{- $desc := $meta.desc -}}
 
 {{- /* Собственный URL страницы. На пагинации > 1 это URL самой страницы
@@ -102,9 +99,8 @@
   {{- if not .Lastmod.IsZero }}{{ $ld = merge $ld (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05-07:00")) }}{{ end -}}
 <script type="application/ld+json">{{ $ld | jsonify (dict "indent" "  ") | safeJS }}</script>
 {{- else if $meta.article }}
-  {{- /* headline Google просит держать в пределах 110 символов. */ -}}
   {{- $headline := $title -}}
-  {{- if gt (len $headline) 110 }}{{ $headline = substr $headline 0 110 }}{{ end -}}
+  {{- if gt (strings.RuneCount $headline) 110 }}{{ $headline = substr $headline 0 110 }}{{ end -}}
   {{- $ld := dict
         "@context" "https://schema.org"
         "@type" (cond (eq .Section "posts") "BlogPosting" "Article")
